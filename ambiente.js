@@ -372,5 +372,6 @@
 
   document.getElementById('cerrar-sesion')
     ?.addEventListener('click', terminarMusica);
-
+document.getElementById('iniciar-juego')
+  .addEventListener('click', iniciarMusica);
 })();
