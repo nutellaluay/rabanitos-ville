@@ -1,0 +1,621 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  --rosa: #edb4d4;
+  --rosa-fuerte: #b94c89;
+  --lavanda: #e8ddfa;
+  --azul: #d7e9ff;
+  --blanco: #fffaff;
+  --texto: #604775;
+  --borde: #e5d7f1;
+  --sombra: 0 8px 24px #8060a51a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Nunito', sans-serif;
+  color: var(--texto);
+  background:
+    radial-gradient(circle at 15% 10%,
+      #fce2f1, transparent 40%),
+    radial-gradient(circle at 90% 20%,
+      #d8e9ff, transparent 40%),
+    linear-gradient(145deg,
+      #f9f2ff, #e8e2fa);
+}
+
+h1, h2, h3, p {
+  margin-top: 0;
+}
+
+h1 {
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+h2 {
+  font-weight: 800;
+}
+
+h3 {
+  font-weight: 800;
+  margin-top: 24px;
+}
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+button {
+  border: none;
+  border-radius: 16px;
+  padding: 13px 20px;
+  background: var(--rosa-fuerte);
+  color: white;
+  font-weight: 800;
+  cursor: pointer;
+  min-height: 44px;
+  transition: transform .18s,
+    box-shadow .18s;
+  touch-action: manipulation;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sombra);
+}
+
+button:active {
+  transform: scale(.97);
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+button.secundario {
+  background: var(--lavanda);
+  color: var(--texto);
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 13px;
+  border: 2px solid var(--borde);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--texto);
+  font-size: 16px;
+  outline: none;
+}
+
+input:focus, select:focus,
+textarea:focus {
+  border-color: #bb94df;
+  box-shadow: 0 0 0 4px #e8ddfa;
+}
+
+button:focus-visible {
+  outline: 3px solid #9670c7;
+  outline-offset: 3px;
+}
+
+label {
+  display: block;
+  font-weight: 800;
+  margin: 14px 0 6px;
+}
+
+/* ACCESO Y REGISTRO */
+
+.pantalla {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 32px;
+  background: #ffffffeb;
+  border: 3px solid white;
+  border-radius: 32px;
+  box-shadow: var(--sombra);
+  text-align: center;
+}
+
+.login-card h1 {
+  font-size: 40px;
+  color: var(--rosa-fuerte);
+  margin-bottom: 0;
+}
+
+.login-card h2 {
+  font-size: 23px;
+  color: #9672bd;
+  margin-bottom: 12px;
+}
+
+.login-card form {
+  text-align: left;
+}
+
+.login-card button {
+  width: 100%;
+  margin-top: 16px;
+}
+
+.mascota {
+  width: 110px;
+  height: 110px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: linear-gradient(
+    145deg, #f8d6e8, #e6d7fa);
+  display: grid;
+  place-items: center;
+  font-size: 65px;
+  border: 5px solid white;
+  box-shadow: var(--sombra);
+}
+
+/* ENCABEZADO */
+
+.encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 5%;
+  background: #ffffffd9;
+  border-bottom: 2px solid var(--borde);
+}
+
+.encabezado h1 {
+  color: var(--rosa-fuerte);
+  font-size: 30px;
+  margin: 0;
+}
+
+.encabezado p {
+  margin: 0;
+  font-weight: 700;
+  color: #9672bd;
+}
+
+/* NAVEGACION */
+
+.navegacion {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 16px;
+  background: #ffffff70;
+}
+
+.navegacion button {
+  color: var(--texto);
+  background: #fffaff;
+  border: 2px solid var(--borde);
+  font-size: 14px;
+}
+
+.navegacion button:hover,
+.navegacion button.activo {
+  background: var(--lavanda);
+  border-color: #c5a7e5;
+}
+
+/* CONTENIDO PRINCIPAL */
+
+.contenido {
+  max-width: 1100px;
+  margin: auto;
+  padding: 24px;
+}
+
+.pagina {
+  padding: 25px;
+  background: #ffffffd9;
+  border: 3px solid white;
+  border-radius: 28px;
+  box-shadow: var(--sombra);
+}
+
+.cartera {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px;
+  margin-bottom: 20px;
+  border: 3px solid white;
+  border-radius: 24px;
+  background: linear-gradient(
+    110deg, #f9d9ed, #e4d7fa, #d6e8ff);
+  font-weight: 800;
+  box-shadow: var(--sombra);
+}
+
+#saldo {
+  font-size: 32px;
+  color: #8055ac;
+}
+
+/* MAPA DE LA VILLA */
+
+.mapa-villa {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+  padding: 18px;
+  min-height: 320px;
+  border-radius: 24px;
+  border: 4px solid white;
+  background: linear-gradient(
+    180deg, #b7bde9, #d9e9ff 45%,
+    #ffffff 75%, #e4dcf5);
+  overflow: hidden;
+}
+
+.casilla {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 5px;
+  border: 2px dashed #c3afd9;
+  border-radius: 16px;
+  background: #ffffff75;
+  color: var(--texto);
+  font-size: 12px;
+  text-align: center;
+  overflow: hidden;
+}
+
+.casilla.ocupada {
+  border: 2px solid #ffffff;
+  background: #ffffffb0;
+}
+
+.casilla img {
+  width: 100%;
+  height: 80%;
+  object-fit: contain;
+}
+
+.casilla .emoji {
+  font-size: clamp(22px, 5vw, 48px);
+}
+
+.estilo-fresa {
+  background-color: #f9d9e9;
+}
+
+.estilo-magico {
+  background-color: #e4d7fa;
+}
+
+.estilo-polar {
+  background-color: #d7e9ff;
+}
+
+/* PROGRESO */
+
+progress {
+  width: 100%;
+  height: 16px;
+  border: none;
+  border-radius: 20px;
+  overflow: hidden;
+  appearance: none;
+}
+
+progress::-webkit-progress-bar {
+  background: #eee5fa;
+}
+
+progress::-webkit-progress-value {
+  background: linear-gradient(
+    90deg, #e99ac6, #bba1e5);
+  border-radius: 20px;
+}
+
+progress::-moz-progress-bar {
+  background: #c19be3;
+}
+
+/* TIENDA */
+
+.catalogo {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(165px, 1fr));
+  gap: 15px;
+}
+
+.producto, .tarjeta, .mision,
+.item-inventario, .habitante,
+.ronda, .actividad-item {
+  padding: 16px;
+  border: 2px solid var(--borde);
+  border-radius: 20px;
+  background: #fffcff;
+  margin-bottom: 12px;
+}
+
+.producto {
+  text-align: center;
+  margin-bottom: 0;
+}
+
+.producto img {
+  width: 100%;
+  height: 140px;
+  object-fit: contain;
+}
+
+.producto .emoji {
+  display: block;
+  font-size: 60px;
+  padding: 16px 0;
+}
+
+.producto button {
+  width: 100%;
+}
+
+.precio {
+  color: #895bb4;
+  font-weight: 900;
+  font-size: 19px;
+}
+
+.mision {
+  border-left: 5px solid #c8a7ed;
+}
+
+.mision.completada {
+  background: #edf8f2;
+  border-color: #c5e3d2;
+}
+
+.mision.bloqueada {
+  opacity: .65;
+  background: #eee8f7;
+}
+
+/* TOP 3 */
+
+#podio {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 24px 0;
+}
+
+.podio-item {
+  flex: 1;
+  max-width: 180px;
+  text-align: center;
+  padding: 18px 8px;
+  border-radius: 20px 20px 8px 8px;
+  background: var(--lavanda);
+  overflow-wrap: anywhere;
+}
+
+.podio-item.primero {
+  min-height: 150px;
+  background: #ffedbc;
+}
+
+.podio-item.segundo {
+  min-height: 120px;
+  background: #dce5fb;
+}
+
+.podio-item.tercero {
+  min-height: 95px;
+  background: #f5d2e6;
+}
+
+/* RABANITO SALTARIN */
+
+#juego-canvas {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  margin: 18px auto;
+  border: 5px solid white;
+  border-radius: 20px;
+  background: #b9c9ef;
+  image-rendering: pixelated;
+  touch-action: none;
+  box-shadow: var(--sombra);
+}
+
+.controles-juego {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+#saltar {
+  min-width: 130px;
+  background: #8b6ac0;
+  touch-action: none;
+  user-select: none;
+}
+
+#puntuacion-juego,
+#mensaje-juego {
+  text-align: center;
+  font-weight: 800;
+  margin-top: 15px;
+}
+
+/* ADMINISTRACION */
+
+#panel-admin select,
+#panel-admin input,
+#panel-admin textarea {
+  margin-bottom: 10px;
+}
+
+#panel-admin button {
+  margin: 5px;
+}
+
+#mensaje-acceso,
+#mensaje-registro,
+#mensaje-app {
+  color: #9a3c79;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  padding: 25px;
+  text-align: center;
+  font-size: 13px;
+  color: #80649a;
+}
+
+/* VERSION PARA CELULARES */
+
+@media (max-width: 600px) {
+
+  .pantalla {
+    padding: 15px;
+  }
+
+  .login-card {
+    padding: 24px;
+    border-radius: 26px;
+  }
+
+  .encabezado {
+    padding: 16px;
+  }
+
+  .encabezado h1 {
+    font-size: 25px;
+  }
+
+  .encabezado button {
+    padding: 10px 14px;
+  }
+
+  .navegacion {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding: 10px;
+    background: #f8f0ff;
+    scrollbar-width: thin;
+  }
+
+  .navegacion button {
+    flex-shrink: 0;
+    font-size: 13px;
+    padding: 10px 14px;
+  }
+
+  .contenido {
+    padding: 12px;
+  }
+
+  .pagina {
+    padding: 15px;
+    border-radius: 22px;
+  }
+
+  .cartera {
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  #saldo {
+    font-size: 25px;
+  }
+
+  .mapa-villa {
+    gap: 4px;
+    padding: 8px;
+    min-height: 0;
+  }
+
+  .casilla {
+    border-radius: 9px;
+    font-size: 9px;
+    padding: 3px;
+  }
+
+  .catalogo {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .producto {
+    padding: 12px;
+  }
+
+  .producto img {
+    height: 105px;
+  }
+
+  .producto button {
+    padding: 10px;
+    font-size: 13px;
+  }
+
+  .controles-juego button {
+    flex: 1;
+    padding: 12px;
+  }
+
+  #saltar {
+    flex-basis: 100%;
+    min-height: 58px;
+    font-size: 20px;
+  }
+
+  h2 {
+    font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
