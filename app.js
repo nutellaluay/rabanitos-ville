@@ -92,6 +92,12 @@ $('volver-login').onclick = () => {
 
 $('login-form').onsubmit = async e => {
   e.preventDefault();
+
+  const enviar = e.currentTarget.querySelector(
+    'button[type="submit"]'
+  );
+
+  enviar.disabled = true;
   $('mensaje-acceso').textContent = 'Entrando...';
 
   try {
@@ -104,25 +110,98 @@ $('login-form').onsubmit = async e => {
     $('mensaje-acceso').textContent = '';
   } catch (error) {
     $('mensaje-acceso').textContent = error.message;
+  } finally {
+    enviar.disabled = false;
   }
 };
 
 $('registro-form').onsubmit = async e => {
   e.preventDefault();
 
+  const formulario = $('registro-form');
+  const enviar = formulario.querySelector(
+    'button[type="submit"]'
+  );
+
+  enviar.disabled = true;
+
   $('mensaje-registro').textContent =
-    'El registro estará disponible después de las pruebas de seguridad.';
+    'Preparando tu llegada a la villa... 🎀';
+
+  try {
+    const usuario = $('reg-usuario')
+      .value.trim().toLowerCase();
+
+    const apodo = $('reg-apodo').value.trim();
+    const password = $('reg-password').value;
+    const codigo = $('reg-codigo').value.trim();
+    const personaje = $('reg-personaje').value;
+
+    if (!/^[a-z0-9_]{3,24}$/.test(usuario)) {
+      throw new Error('Elige un usuario válido.');
+    }
+
+    if (password.length < 8) {
+      throw new Error(
+        'Tu contraseña debe tener al menos 8 caracteres.'
+      );
+    }
+
+    const resultado = await consulta(
+      db.auth.signUp({
+        email: correoUsuario(usuario),
+        password: password,
+        options: {
+          data: {
+            usuario,
+            apodo,
+            codigo,
+            personaje
+          }
+        }
+      })
+    );
+
+    if (!resultado.session) {
+      throw new Error(
+        'No se pudo iniciar sesión.'
+      );
+    }
+
+    formulario.reset();
+    await cargarSesion();
+
+    mensaje('¡Bienvenido a tu villa, rabanito! 🎀');
+
+  } catch (error) {
+    $('mensaje-registro').textContent =
+      '¡Ups, rabanito! Revisa tu usuario, apodo y código secreto. Si el problema continúa, contacta a un administrador.';
+  } finally {
+    enviar.disabled = false;
+  }
 };
 
 $('cerrar-sesion').onclick = async () => {
   clearInterval(rondaTimer);
-  await db.auth.signOut();
-  perfil = null;
-  villa = null;
-  inventario = [];
-  habitantes = [];
-  productos = [];
-  pantalla('acceso');
+
+  try {
+    await consulta(db.auth.signOut());
+
+    perfil = null;
+    villa = null;
+    inventario = [];
+    habitantes = [];
+    productos = [];
+    misiones = [];
+    completadas = [];
+
+    $('login-form').reset();
+    $('registro-form').reset();
+
+    pantalla('acceso');
+  } catch (e) {
+    mensaje(e.message);
+  }
 };
 
 async function cargarSesion() {
@@ -132,6 +211,8 @@ async function cargarSesion() {
     pantalla('acceso');
     return;
   }
+
+  villa = null;
 
   perfil = await consulta(
     db.from('habitantes')
@@ -143,43 +224,81 @@ async function cargarSesion() {
   if (!perfil) {
     await db.auth.signOut();
     pantalla('acceso');
+
     $('mensaje-acceso').textContent =
       'Esta cuenta todavía no pertenece a una villa.';
+
     return;
   }
 
   $('nav-admin').hidden = perfil.rol !== 'admin';
 
-  pantalla('aplicacion');
   await actualizar();
+
+  pantalla('aplicacion');
   mostrarPagina('villa');
 
   clearInterval(rondaTimer);
+
   rondaTimer = setInterval(() => {
-    if (!$('pagina-destacados').hidden) {
-      cargarDestacados().catch(e => mensaje(e.message));
+    if (
+      perfil &&
+      !$('pagina-destacados').hidden &&
+      !puedeEditar()
+    ) {
+      cargarDestacados().catch(
+        e => mensaje(e.message)
+      );
     }
   }, 30000);
 }
 
 function puedeEditar() {
-  return ['admin', 'representante'].includes(perfil?.rol);
+  return ['admin', 'representante'].includes(
+    perfil?.rol
+  );
 }
 
 async function actualizar() {
+  if (!perfil) return;
+
   const id = villa?.id || perfil.villa_id;
 
   const resultados = await Promise.all([
-    consulta(db.from('villas').select('*').eq('id', id).single()),
-    consulta(db.from('catalogo').select('*').order('id')),
-    consulta(db.from('inventario').select('*').eq('villa_id', id)),
-    consulta(db.from('habitantes').select('*').eq('villa_id', id)),
-    consulta(db.from('misiones').select('*').order('inicio')),
-    consulta(db.from('misiones_completadas').select('*').eq('villa_id', id))
+    consulta(
+      db.from('villas')
+        .select('*').eq('id', id).single()
+    ),
+    consulta(
+      db.from('catalogo')
+        .select('*').order('id')
+    ),
+    consulta(
+      db.from('inventario')
+        .select('*').eq('villa_id', id)
+    ),
+    consulta(
+      db.from('habitantes')
+        .select('*').eq('villa_id', id)
+    ),
+    consulta(
+      db.from('misiones')
+        .select('*').order('inicio')
+    ),
+    consulta(
+      db.from('misiones_completadas')
+        .select('*').eq('villa_id', id)
+    )
   ]);
 
-  [villa, productos, inventario, habitantes,
-    misiones, completadas] = resultados;
+  [
+    villa,
+    productos,
+    inventario,
+    habitantes,
+    misiones,
+    completadas
+  ] = resultados;
 
   $('saldo').textContent = villa.copitos;
 
@@ -197,39 +316,57 @@ async function actualizar() {
 }
 
 function mostrarPagina(nombre) {
-  document.querySelectorAll('.pagina').forEach(p => {
-    p.hidden = p.id !== `pagina-${nombre}`;
-  });
+  document.querySelectorAll('.pagina')
+    .forEach(p => {
+      p.hidden = p.id !== `pagina-${nombre}`;
+    });
 
-  document.querySelectorAll('[data-pagina]').forEach(b => {
-    b.classList.toggle('activo', b.dataset.pagina === nombre);
-  });
+  document.querySelectorAll('[data-pagina]')
+    .forEach(b => {
+      b.classList.toggle(
+        'activo',
+        b.dataset.pagina === nombre
+      );
+    });
 
   mensaje('');
 }
 
-document.querySelectorAll('[data-pagina]').forEach(b => {
-  b.onclick = async () => {
-    mostrarPagina(b.dataset.pagina);
-    try {
-      await actualizar();
-    } catch (e) {
-      mensaje(e.message);
-    }
-  };
-});
+document.querySelectorAll('[data-pagina]')
+  .forEach(b => {
+    b.onclick = async () => {
+      mostrarPagina(b.dataset.pagina);
+
+      try {
+        await actualizar();
+      } catch (e) {
+        mensaje(e.message);
+      }
+    };
+  });
 
 function productoDe(item) {
-  return productos.find(p => p.id === item.producto_id);
+  return productos.find(
+    p => p.id === item.producto_id
+  );
 }
 
 function ilustracion(producto, estilo = 'fresa') {
+  if (!window.rabanitosArte) {
+    return nodo('span', producto.emoji, 'emoji');
+  }
+
   const img = nodo('img');
   img.alt = producto.nombre;
- img.src = window.rabanitosArte.producto(producto.id, estilo);
+
+  img.src = window.rabanitosArte.producto(
+    producto.id, estilo
+  );
 
   img.onerror = () => {
-    img.replaceWith(nodo('span', producto.emoji, 'emoji'));
+    img.replaceWith(
+      nodo('span', producto.emoji, 'emoji')
+    );
   };
 
   return img;
@@ -237,7 +374,8 @@ function ilustracion(producto, estilo = 'fresa') {
 
 function dibujarVilla() {
   $('nombre-villa').textContent = villa.nombre;
-  $('descripcion-villa').textContent = villa.descripcion || '';
+  $('descripcion-villa').textContent =
+    villa.descripcion || '';
 
   const mapa = $('mapa-villa');
   mapa.replaceChildren();
@@ -247,7 +385,9 @@ function dibujarVilla() {
       x => x.posicion === i && x.colocado
     );
 
-    const casilla = nodo('div', undefined, 'casilla');
+    const casilla = nodo(
+      'div', undefined, 'casilla'
+    );
 
     if (item) {
       const p = productoDe(item);
@@ -270,9 +410,12 @@ function dibujarVilla() {
     mapa.append(casilla);
   }
 
-  const total = inventario.filter(i => i.colocado).length;
+  const total = inventario.filter(
+    i => i.colocado
+  ).length;
 
   $('progreso-villa').value = total;
+
   $('texto-progreso').textContent =
     `${total} de 25 espacios decorados`;
 
@@ -281,7 +424,8 @@ function dibujarVilla() {
 
   const compras = [...inventario]
     .sort((a, b) =>
-      new Date(b.comprado_en) - new Date(a.comprado_en)
+      new Date(b.comprado_en) -
+      new Date(a.comprado_en)
     )
     .slice(0, 5);
 
@@ -301,6 +445,40 @@ function dibujarVilla() {
       '¡Aquí comenzará nuestra historia navideña!'
     ));
   }
+
+  if (puedeEditar()) {
+    const tarjeta = nodo(
+      'div', undefined, 'tarjeta'
+    );
+
+    const nombre = nodo('input');
+    nombre.value = villa.nombre;
+    nombre.maxLength = 40;
+
+    const descripcion = nodo('textarea');
+    descripcion.value = villa.descripcion || '';
+    descripcion.maxLength = 250;
+
+    tarjeta.append(
+      nodo('h3', 'Personalizar mi villa'),
+      nodo('label', 'Nombre de la villa'),
+      nombre,
+      nodo('label', 'Descripción'),
+      descripcion,
+      boton('Guardar cambios', async () => {
+        await rpc('editar_villa', {
+          p_villa: villa.id,
+          p_nombre: nombre.value,
+          p_descripcion: descripcion.value
+        });
+
+        await actualizar();
+        mensaje('¡Villa actualizada! 🎀');
+      })
+    );
+
+    actividad.append(tarjeta);
+  }
 }
 
 function dibujarTienda() {
@@ -308,12 +486,14 @@ function dibujarTienda() {
   contenedor.replaceChildren();
 
   productos.forEach(p => {
-    const tarjeta = nodo('article', undefined, 'producto');
+    const tarjeta = nodo(
+      'article', undefined, 'producto'
+    );
 
     const comprar = boton('Comprar', async () => {
-      if (!confirm(`¿Comprar ${p.nombre} por ${p.precio} copitos?`)) {
-        return;
-      }
+      if (!confirm(
+        `¿Comprar ${p.nombre} por ${p.precio} copitos?`
+      )) return;
 
       await rpc('comprar_decoracion', {
         p_producto: p.id
@@ -357,8 +537,13 @@ function dibujarInventario() {
       'article', undefined, 'item-inventario'
     );
 
+    const dibujo = ilustracion(p, item.estilo);
+    dibujo.style.width = '110px';
+    dibujo.style.maxWidth = '100%';
+
     tarjeta.append(
-      nodo('h3', `${p.emoji} ${p.nombre}`),
+      dibujo,
+      nodo('h3', p.nombre),
       nodo('p', `Comprado por ${item.comprador}`),
       nodo('p', item.colocado
         ? `Ubicación: ${item.posicion}`
@@ -369,11 +554,23 @@ function dibujarInventario() {
       const estilo = selector(estilos);
       estilo.value = item.estilo;
 
+      estilo.onchange = () => {
+        if (
+          dibujo.tagName === 'IMG' &&
+          window.rabanitosArte
+        ) {
+          dibujo.src = window.rabanitosArte.producto(
+            p.id, estilo.value
+          );
+        }
+      };
+
       const espacios = [['', 'Sin colocar']];
 
       for (let i = 1; i <= 25; i++) {
         if (!inventario.some(
-          x => x.id !== item.id && x.posicion === i
+          x => x.id !== item.id &&
+            x.posicion === i
         )) {
           espacios.push([i, `Espacio ${i}`]);
         }
@@ -465,13 +662,17 @@ function dibujarHabitantes() {
 }
 
 function fechaMexico(fecha) {
-  return new Date(fecha).toLocaleString('es-MX', {
-    timeZone: 'America/Mexico_City',
-    day: 'numeric',
-    month: 'long',
-    hour: 'numeric',
-    minute: '2-digit'
-  });
+  return new Date(fecha).toLocaleString(
+    'es-MX',
+    {
+      timeZone: 'America/Mexico_City',
+      day: 'numeric',
+      month: 'long',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    }
+  );
 }
 
 async function cargarDestacados() {
@@ -499,7 +700,10 @@ async function cargarDestacados() {
   podio.replaceChildren();
 
   [2, 1, 3].forEach(puesto => {
-    const clases = ['', 'primero', 'segundo', 'tercero'];
+    const clases = [
+      '', 'primero', 'segundo', 'tercero'
+    ];
+
     const medallas = ['', '🥇', '🥈', '🥉'];
 
     const elegido = destacados.find(
@@ -532,7 +736,9 @@ async function cargarDestacados() {
     const revelada =
       new Date(r.revelacion).getTime() <= ahora;
 
-    const tarjeta = nodo('div', undefined, 'ronda');
+    const tarjeta = nodo(
+      'div', undefined, 'ronda'
+    );
 
     tarjeta.append(
       nodo('strong', r.nombre),
@@ -550,7 +756,8 @@ async function cargarDestacados() {
         );
 
         tarjeta.append(nodo(
-          'p', `${g.puesto}. ${h?.apodo || 'Rabanito'}`
+          'p',
+          `${g.puesto}. ${h?.apodo || 'Rabanito'}`
         ));
       });
 
@@ -558,7 +765,9 @@ async function cargarDestacados() {
         tarjeta.append(nodo('p', 'Sin selección'));
       }
     } else {
-      tarjeta.append(nodo('p', '🔒 Próximamente'));
+      tarjeta.append(
+        nodo('p', '🔒 Próximamente')
+      );
     }
 
     historial.append(tarjeta);
@@ -575,7 +784,10 @@ async function cargarDestacados() {
     const candidatos = [
       ['', 'Seleccionar habitante'],
       ...habitantes
-        .filter(h => h.id !== perfil.id)
+        .filter(h =>
+          h.id !== perfil.id &&
+          h.rol !== 'admin'
+        )
         .map(h => [h.id, h.apodo])
     ];
 
@@ -589,11 +801,16 @@ async function cargarDestacados() {
           d.puesto === i + 1
       );
 
-      if (anterior) s.value = anterior.habitante_id;
+      if (anterior) {
+        s.value = anterior.habitante_id;
+      }
     });
 
     seleccion.append(
-      nodo('h3', `Elegir destacados: ${actual.nombre}`),
+      nodo(
+        'h3',
+        `Elegir destacados: ${actual.nombre}`
+      ),
       nodo('label', '🥇 Primer lugar'),
       primero,
       nodo('label', '🥈 Segundo lugar'),
@@ -607,7 +824,10 @@ async function cargarDestacados() {
           tercero.value
         ];
 
-        if (ids.includes('') || new Set(ids).size !== 3) {
+        if (
+          ids.includes('') ||
+          new Set(ids).size !== 3
+        ) {
           throw new Error(
             'Selecciona tres habitantes diferentes.'
           );
@@ -621,8 +841,8 @@ async function cargarDestacados() {
           p_tercero: ids[2]
         });
 
-        mensaje('¡Selección guardada!');
         await cargarDestacados();
+        mensaje('¡Selección guardada!');
       })
     );
   }
@@ -647,6 +867,7 @@ async function dibujarAdmin() {
       villa = villas.find(
         v => v.id === Number(elegir.value)
       );
+
       await actualizar();
     } catch (e) {
       mensaje(e.message);
@@ -673,9 +894,23 @@ async function dibujarAdmin() {
     nodo('h3', 'Entregar copitos'),
     cantidad,
     boton('Entregar recompensa', async () => {
+      const copitos = Number(cantidad.value);
+
+      if (
+        !Number.isInteger(copitos) ||
+        copitos < 1 ||
+        copitos > 10000
+      ) {
+        throw new Error('Cantidad no válida.');
+      }
+
+      if (!confirm(
+        `¿Entregar ${copitos} copitos a ${villa.nombre}?`
+      )) return;
+
       await rpc('entregar_copitos', {
         p_villa: villa.id,
-        p_cantidad: Number(cantidad.value)
+        p_cantidad: copitos
       });
 
       await actualizar();
@@ -692,18 +927,23 @@ async function dibujarAdmin() {
       });
 
       await actualizar();
+      mensaje('¡Villa actualizada!');
     }),
     nodo('h3', 'Aprobar misiones')
   );
 
   misiones.forEach(m => {
-    if (completadas.some(c => c.mision_id === m.id)) {
-      return;
-    }
+    if (completadas.some(
+      c => c.mision_id === m.id
+    )) return;
 
     panel.append(boton(
       `${m.titulo} +${m.recompensa} ❄️`,
       async () => {
+        if (!confirm(
+          `¿Aprobar esta misión para ${villa.nombre}?`
+        )) return;
+
         await rpc('completar_mision', {
           p_villa: villa.id,
           p_mision: m.id
@@ -731,6 +971,7 @@ async function dibujarAdmin() {
           });
 
           await actualizar();
+          mensaje('¡Permisos actualizados!');
         }
       ));
     });
