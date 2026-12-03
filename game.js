@@ -650,3 +650,35 @@
   dibujar();
 
 })();
+/* Actualizacion de las reglas del minijuego */
+
+(() => {
+  const canvas = document.getElementById('juego-canvas');
+  const aviso = document.getElementById('mensaje-juego');
+
+  if (!canvas || !aviso) return;
+
+  const reglas = canvas.previousElementSibling;
+
+  if (reglas && reglas.tagName === 'P') {
+    reglas.textContent =
+      '❄️ Por cada 10 copitos recolectados ganarás ' +
+      '1 copito para tu villa, con un máximo de 20 ' +
+      'por partida. Tienes 3 intentos diarios con ' +
+      'recompensa y prácticas ilimitadas.';
+  }
+
+  new MutationObserver(() => {
+    if (
+      aviso.textContent ===
+      '¡Recoge 10 copitos para ganar una recompensa!'
+    ) {
+      aviso.textContent =
+        '¡Por cada 10 copitos ganarás 1 para tu villa!';
+    }
+  }).observe(aviso, {
+    childList: true,
+    characterData: true,
+    subtree: true
+  });
+})();
