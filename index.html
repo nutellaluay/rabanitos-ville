@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#e8d9fa">
+  <title>Rabanitos | Villas Navideñas</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+
+<body>
+
+  <section id="acceso" class="pantalla">
+    <div class="login-card">
+
+      <div class="mascota" aria-hidden="true">
+        <span>🎅🏻</span>
+      </div>
+
+      <h1>Rabanitos</h1>
+      <h2>Villas Navideñas</h2>
+
+      <p>Tu pequeño mundo navideño te espera.</p>
+
+      <form id="login-form">
+        <label for="login-usuario">
+          Usuario o correo
+        </label>
+        <input id="login-usuario"
+          type="text" required
+          autocomplete="username">
+
+        <label for="login-password">
+          Contraseña
+        </label>
+        <input id="login-password"
+          type="password" required
+          autocomplete="current-password">
+
+        <button type="submit">
+          Entrar a mi villa ❄️
+        </button>
+      </form>
+
+      <button id="mostrar-registro"
+        type="button" class="secundario">
+        Crear mi cuenta
+      </button>
+
+      <p id="mensaje-acceso"
+        role="status"></p>
+
+    </div>
+  </section>
+
+  <section id="registro" class="pantalla" hidden>
+    <div class="login-card">
+
+      <h1>¡Bienvenido, rabanito!</h1>
+
+      <form id="registro-form">
+
+        <label for="reg-usuario">
+          Nombre de usuario
+        </label>
+        <input id="reg-usuario"
+          type="text" required
+          minlength="3" maxlength="24"
+          pattern="[a-zA-Z0-9_]+"
+          autocomplete="username">
+
+        <label for="reg-apodo">Apodo</label>
+        <input id="reg-apodo"
+          type="text" required maxlength="40">
+
+        <label for="reg-password">
+          Contraseña
+        </label>
+        <input id="reg-password"
+          type="password" required
+          minlength="8"
+          autocomplete="new-password">
+
+        <label for="reg-codigo">
+          Código secreto de tu villa
+        </label>
+        <input id="reg-codigo"
+          type="password" required>
+
+        <label for="reg-personaje">
+          Elige tu personaje
+        </label>
+
+        <select id="reg-personaje" required>
+          <option value="">Seleccionar</option>
+          <option>Maestra de los regalos</option>
+          <option>Chef de jengibre</option>
+          <option>Elfo creativo</option>
+          <option>Guardiana de la nieve</option>
+          <option>Cartero navideño</option>
+          <option>Reno aventurero</option>
+          <option>Guardián de la estrella</option>
+          <option>Reina del chocolatito</option>
+        </select>
+
+        <button type="submit">
+          Unirme a mi villa 🎀
+        </button>
+
+      </form>
+
+      <button id="volver-login"
+        type="button" class="secundario">
+        Volver
+      </button>
+
+      <p id="mensaje-registro"
+        role="status"></p>
+
+    </div>
+  </section>
+
+  <div id="aplicacion" hidden>
+
+    <header class="encabezado">
+      <div>
+        <h1>Rabanitos</h1>
+        <p>Villas Navideñas</p>
+      </div>
+
+      <button id="cerrar-sesion">
+        Salir
+      </button>
+    </header>
+
+    <nav class="navegacion">
+      <button data-pagina="villa">
+        🏠 Mi villa
+      </button>
+      <button data-pagina="tienda">
+        🛍️ Tienda
+      </button>
+      <button data-pagina="misiones">
+        💌 Misiones
+      </button>
+      <button data-pagina="inventario">
+        🎁 Inventario
+      </button>
+      <button data-pagina="juego">
+        🎮 Jugar
+      </button>
+      <button data-pagina="destacados">
+        👑 Top 3
+      </button>
+      <button data-pagina="grupo">
+        👥 Mi grupo
+      </button>
+      <button data-pagina="admin"
+        id="nav-admin" hidden>
+        ⚙️ Administrar
+      </button>
+    </nav>
+
+    <main class="contenido">
+
+      <div id="cartera" class="cartera">
+        <span>Copitos comunitarios</span>
+        <strong id="saldo">0</strong>
+        <span>❄️</span>
+      </div>
+
+      <p id="mensaje-app" role="status"></p>
+
+      <section id="pagina-villa" class="pagina">
+        <h2 id="nombre-villa">Mi villa</h2>
+        <p id="descripcion-villa"></p>
+
+        <div id="mapa-villa"
+          class="mapa-villa"></div>
+
+        <h3>Progreso de construcción</h3>
+        <progress id="progreso-villa"
+          value="0" max="25"></progress>
+
+        <p id="texto-progreso"></p>
+
+        <h3>Actividad reciente</h3>
+        <div id="actividad"></div>
+      </section>
+
+      <section id="pagina-tienda"
+        class="pagina" hidden>
+        <h2>Tiendita navideña</h2>
+        <p>Decora tu pequeño mundo.</p>
+        <div id="catalogo"
+          class="catalogo"></div>
+      </section>
+
+      <section id="pagina-misiones"
+        class="pagina" hidden>
+        <h2>Misiones navideñas</h2>
+        <div id="lista-misiones"></div>
+      </section>
+
+      <section id="pagina-inventario"
+        class="pagina" hidden>
+        <h2>Nuestras decoraciones</h2>
+        <div id="lista-inventario"></div>
+      </section>
+
+      <section id="pagina-juego"
+        class="pagina" hidden>
+
+        <h2>Rabanito Saltarín</h2>
+        <p>¡Salta y recoge copitos!</p>
+
+        <canvas id="juego-canvas"
+          width="480" height="270">
+          Tu navegador no admite el juego.
+        </canvas>
+
+        <div class="controles-juego">
+          <button id="iniciar-juego">
+            Jugar
+          </button>
+          <button id="practicar-juego">
+            Practicar
+          </button>
+          <button id="saltar">
+            ↑ Saltar
+          </button>
+        </div>
+
+        <p id="puntuacion-juego">
+          Copitos recogidos: 0
+        </p>
+
+        <p id="mensaje-juego"
+          role="status"></p>
+
+      </section>
+
+      <section id="pagina-destacados"
+        class="pagina" hidden>
+        <h2>Rabanitos estrella</h2>
+        <div id="podio"></div>
+        <div id="historial-rondas"></div>
+        <div id="seleccion-destacados"></div>
+      </section>
+
+      <section id="pagina-grupo"
+        class="pagina" hidden>
+        <h2>Habitantes de mi villa</h2>
+        <div id="lista-habitantes"></div>
+      </section>
+
+      <section id="pagina-admin"
+        class="pagina" hidden>
+        <h2>Panel de administración</h2>
+        <div id="panel-admin"></div>
+      </section>
+
+    </main>
+
+    <footer>
+      <p>Hecho con cariño para Rabanitos 🎀</p>
+      <p>3 al 21 de diciembre de 2026</p>
+    </footer>
+
+  </div>
+
+</body>
+</html>
