@@ -981,3 +981,64 @@ cargarSesion().catch(e => {
   pantalla('acceso');
   $('mensaje-acceso').textContent = e.message;
 });
+/* Ampliar nombre e historia de las villas */
+
+(() => {
+  function ampliarCampos(contenedor) {
+    if (!contenedor) return;
+
+    contenedor.querySelectorAll('input').forEach(campo => {
+      if (campo.maxLength === 40) {
+        campo.maxLength = 60;
+      }
+    });
+
+    contenedor.querySelectorAll('textarea').forEach(campo => {
+      if (campo.maxLength === 250) {
+        campo.maxLength = 2000;
+        campo.rows = 10;
+        campo.style.width = '100%';
+        campo.style.boxSizing = 'border-box';
+        campo.style.resize = 'vertical';
+      }
+    });
+  }
+
+  const villaOriginal = dibujarVilla;
+
+  dibujarVilla = function() {
+    villaOriginal();
+
+    ampliarCampos(
+      document.getElementById('actividad')
+    );
+
+    const historia = document.getElementById(
+      'descripcion-villa'
+    );
+
+    if (historia) {
+      historia.style.whiteSpace = 'pre-wrap';
+      historia.style.overflowWrap = 'anywhere';
+      historia.style.maxHeight = 'none';
+    }
+  };
+
+  const adminOriginal = dibujarAdmin;
+
+  dibujarAdmin = async function() {
+    await adminOriginal();
+
+    ampliarCampos(
+      document.getElementById('panel-admin')
+    );
+  };
+
+  ampliarCampos(
+    document.getElementById('actividad')
+  );
+
+  ampliarCampos(
+    document.getElementById('panel-admin')
+  );
+})();
