@@ -226,7 +226,7 @@ function productoDe(item) {
 function ilustracion(producto, estilo = 'fresa') {
   const img = nodo('img');
   img.alt = producto.nombre;
-  img.src = `assets/${producto.id}-${estilo}.svg`;
+ img.src = window.rabanitosArte.producto(producto.id, estilo);
 
   img.onerror = () => {
     img.replaceWith(nodo('span', producto.emoji, 'emoji'));
