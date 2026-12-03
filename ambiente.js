@@ -374,4 +374,46 @@
     ?.addEventListener('click', terminarMusica);
 document.getElementById('iniciar-juego')
   .addEventListener('click', iniciarMusica);
+
+const dibujarPerfilOriginal = dibujarVilla;
+
+dibujarVilla = function() {
+  dibujarPerfilOriginal();
+
+  if (!perfil) return;
+
+  document.getElementById('mi-perfil')?.remove();
+
+  const tarjeta = document.createElement('section');
+  tarjeta.id = 'mi-perfil';
+
+  tarjeta.style.cssText = `
+    background: #fff8ed;
+    border: 2px solid #e9c477;
+    border-radius: 18px;
+    padding: 18px;
+    margin: 15px 0;
+    text-align: center;
+    color: #921b32;
+  `;
+
+  tarjeta.append(
+    nodo('h2', '🎄 ¡Hola, ' + perfil.apodo + '!'),
+    nodo('p', 'Tu personaje navideño'),
+    nodo('h3', perfil.rol === 'admin'
+      ? 'Guardián de la Navidad'
+      : perfil.personaje || 'Rabanito'),
+    nodo('small', perfil.rol === 'admin'
+      ? 'Administrador'
+      : perfil.rol === 'representante'
+        ? 'Representante'
+        : 'Habitante')
+  );
+
+  const cartera = document.querySelector('.cartera');
+
+  if (cartera) {
+    cartera.before(tarjeta);
+  }
+};
 })();
