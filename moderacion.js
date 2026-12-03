@@ -298,3 +298,180 @@
   }
 
 })();
+(() => {
+  async function panelTienda() {
+    if (!perfil || perfil.rol !== 'admin') return;
+
+    const panel = document.getElementById('panel-admin');
+    if (!panel) return;
+
+    document.getElementById('admin-tienda')?.remove();
+
+    const seccion = nodo('section', undefined, 'tarjeta');
+    seccion.id = 'admin-tienda';
+
+    seccion.append(nodo('h2', '🏪 Administrar tienda'));
+
+    const config = await consulta(
+      db.from('configuracion_tienda')
+        .select('abierta')
+        .eq('id', 1)
+        .single()
+    );
+
+    const estado = nodo('h3', config.abierta
+      ? '🟢 Tienda abierta'
+      : '🔴 Tienda cerrada');
+
+    const cambiar = boton(
+      config.abierta ? 'Cerrar tienda' : 'Abrir tienda',
+      async () => {
+        if (!confirm('¿Cambiar el estado de la tienda?')) return;
+
+        await rpc('abrir_cerrar_tienda', {
+          p_abierta: !config.abierta
+        });
+
+        await actualizar();
+        mensaje('Estado de la tienda actualizado.');
+      }
+    );
+
+    seccion.append(estado, cambiar);
+
+    function formularioProducto(p = null) {
+      const tarjeta = nodo('div', undefined, 'tarjeta');
+
+      const nombre = nodo('input');
+      nombre.placeholder = 'Nombre del producto';
+      nombre.maxLength = 60;
+      nombre.value = p?.nombre || '';
+
+      const emoji = nodo('input');
+      emoji.placeholder = 'Emoji del producto';
+      emoji.value = p?.emoji || '🎁';
+
+      const precio = nodo('input');
+      precio.type = 'number';
+      precio.min = 1;
+      precio.max = 100000;
+      precio.step = 1;
+      precio.placeholder = 'Precio en copitos';
+      precio.value = p?.precio || '';
+
+      const disponible = selector([
+        ['true', 'Disponible'],
+        ['false', 'Oculto']
+      ]);
+
+      disponible.value = String(p?.disponible ?? true);
+
+      tarjeta.append(
+        nodo('h3', p ? p.nombre : '🎁 Nuevo producto'),
+        nodo('label', 'Nombre'),
+        nombre,
+        nodo('label', 'Emoji'),
+        emoji,
+        nodo('label', 'Precio en copitos'),
+        precio,
+        nodo('label', 'Disponibilidad'),
+        disponible,
+        boton(
+          p ? 'Guardar cambios' : 'Agregar producto',
+          async () => {
+            const valor = Number(precio.value);
+
+            if (
+              !nombre.value.trim() ||
+              !emoji.value.trim() ||
+              !Number.isInteger(valor) ||
+              valor < 1 ||
+              valor > 100000
+            ) {
+              throw new Error('Revisa los datos del producto.');
+            }
+
+            await rpc('guardar_producto', {
+              p_id: p?.id ?? null,
+              p_nombre: nombre.value.trim(),
+              p_emoji: emoji.value.trim(),
+              p_precio: valor,
+              p_disponible: disponible.value === 'true'
+            });
+
+            await actualizar();
+            mensaje('¡Producto guardado!');
+          }
+        )
+      );
+
+      return tarjeta;
+    }
+
+    seccion.append(formularioProducto());
+
+    const lista = nodo('details');
+    lista.append(nodo('summary', '✏️ Editar productos existentes'));
+
+    productos.forEach(p => {
+      lista.append(formularioProducto(p));
+    });
+
+    seccion.append(lista);
+    panel.append(seccion);
+  }
+
+  const adminAnterior = dibujarAdmin;
+
+  dibujarAdmin = async function() {
+    await adminAnterior();
+
+    try {
+      await panelTienda();
+    } catch (error) {
+      mensaje(error.message);
+    }
+  };
+
+  const tiendaAnterior = dibujarTienda;
+
+  dibujarTienda = function() {
+    tiendaAnterior();
+
+    const contenedor = document.getElementById('catalogo');
+
+    consulta(
+      db.from('configuracion_tienda')
+        .select('abierta')
+        .eq('id', 1)
+        .single()
+    ).then(config => {
+      if (!config.abierta) {
+        contenedor.querySelectorAll('button').forEach(b => {
+          b.disabled = true;
+        });
+
+        contenedor.prepend(nodo(
+          'h3',
+          '🔒 La tienda está cerrada temporalmente.'
+        ));
+      }
+    }).catch(() => {
+      contenedor.querySelectorAll('button').forEach(b => {
+        b.disabled = true;
+      });
+    });
+  };
+
+  const ilustracionAnterior = ilustracion;
+
+  ilustracion = function(producto, estilo) {
+    if (producto.id > 17) {
+      const dibujo = nodo('span', producto.emoji, 'emoji');
+      dibujo.style.fontSize = '64px';
+      return dibujo;
+    }
+
+    return ilustracionAnterior(producto, estilo);
+  };
+})();
