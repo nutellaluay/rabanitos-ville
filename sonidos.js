@@ -168,9 +168,15 @@
     celebrar();
   });
 
-  jugar.addEventListener('click', () => {
-    prepararAudio();
-  });
+ jugar.addEventListener('click', () => {
+  prepararAudio();
+
+  jugando = true;
+  ultimoPuntaje = 0;
+  ultimoSalto = 0;
+
+  celebrar();
+});
 
   function sonidoSalto() {
     if (!jugando) return;
