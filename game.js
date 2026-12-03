@@ -6,7 +6,6 @@
 
   canvas.width = 320;
   canvas.height = 180;
-
   ctx.imageSmoothingEnabled = false;
 
   const W = 320;
@@ -24,6 +23,16 @@
 
   let obstaculos = [];
   let copitos = [];
+  let partida = null;
+  let recorrido = [];
+  let saltos = [];
+  let saltoPendiente = false;
+  let ocupado = false;
+
+  const btnJugar = document.getElementById('iniciar-juego');
+  const btnPracticar = document.getElementById('practicar-juego');
+  const aviso = document.getElementById('mensaje-juego');
+  const marcador = document.getElementById('puntuacion-juego');
 
   const jugador = {
     x: 45,
@@ -46,12 +55,7 @@
 
   function rect(x, y, w, h, color) {
     ctx.fillStyle = color;
-    ctx.fillRect(
-      Math.round(x),
-      Math.round(y),
-      w,
-      h
-    );
+    ctx.fillRect(Math.round(x), Math.round(y), w, h);
   }
 
   function montana(x, y, ancho, alto) {
@@ -63,9 +67,7 @@
         y + i,
         a,
         4,
-        i < alto * .35
-          ? '#f7f4ff'
-          : '#a1a8d9'
+        i < alto * .35 ? '#f7f4ff' : '#a1a8d9'
       );
     }
   }
@@ -82,8 +84,7 @@
 
         rect(
           x - a / 2,
-          y - 45 * escala +
-            i * 11 * escala + j,
+          y - 45 * escala + i * 11 * escala + j,
           a,
           3,
           j < 5 ? '#ffffff' : '#799bb5'
@@ -170,8 +171,8 @@
       '000PPPPPPPPPP000',
       '00PPPPPPPPPPPP00',
       '0PPPPPPPPPPPPPP0',
-      '0PPPDP PPPDPPPP0',
-      '0PPPDPPPPPDPPPP0',
+      '0PPPDPPPPDPPPPP0',
+      '0PPPDPPPPDPPPPP0',
       '0PPLPPPPPPLPPPP0',
       '00PPPPDDPPPPP000',
       '000PPPPPPPPP0000',
@@ -205,11 +206,15 @@
 
     const paso = Math.floor(tiempo / 7) % 2;
 
-    rect(x + 5, y + 26, 5, 3,
-      colores.rosaOscuro);
+    rect(
+      x + 5, y + 26, 5, 3,
+      colores.rosaOscuro
+    );
 
-    rect(x + 15, y + 26 - paso * 2,
-      5, 3, colores.rosaOscuro);
+    rect(
+      x + 15, y + 26 - paso * 2,
+      5, 3, colores.rosaOscuro
+    );
   }
 
   function regalo(x, y, tipo) {
@@ -221,7 +226,6 @@
     rect(x - 1, y, 19, 4, color);
     rect(x + 7, y, 3, 17, '#fff1bf');
     rect(x, y + 7, 17, 3, '#fff1bf');
-
     rect(x + 3, y - 4, 5, 4, '#fff1bf');
     rect(x + 10, y - 4, 5, 4, '#fff1bf');
   }
@@ -267,6 +271,7 @@
 
     ctx.fillStyle = colores.morado;
     ctx.font = 'bold 10px monospace';
+
     ctx.fillText(
       'COPITOS: ' + puntuacion,
       14,
@@ -305,34 +310,37 @@
   }
 
   function generar() {
-    const tipo = Math.random() < .5 ? 0 : 1;
+    const bloque = recorrido[tiempo / 105 - 1];
+
+    const tipo = partida
+      ? bloque.tipo
+      : Math.floor(Math.random() * 2);
+
     const alto = tipo === 0 ? 17 : 21;
 
     obstaculos.push({
-      x: W + 15,
+      x: 335,
       y: suelo - alto,
       w: 17,
       h: alto,
       tipo,
-      color: Math.floor(Math.random() * 2)
+      color: partida
+        ? bloque.color
+        : Math.floor(Math.random() * 2)
     });
 
     for (let i = 0; i < 4; i++) {
       copitos.push({
-        x: W + i * 20,
-        y: suelo - 46 -
-          Math.sin(i / 3 * Math.PI) * 20,
+        x: 320 + i * 20,
+        y: 105 - Math.sin(i / 3 * Math.PI) * 20,
         recogido: false
       });
     }
   }
 
   function saltar() {
-    if (!jugando) return;
-
-    if (jugador.enSuelo) {
-      jugador.vy = -7.5;
-      jugador.enSuelo = false;
+    if (jugando && jugador.enSuelo) {
+      saltoPendiente = true;
     }
   }
 
@@ -347,6 +355,15 @@
 
   function actualizarJuego() {
     tiempo++;
+
+    if (saltoPendiente && jugador.enSuelo) {
+      jugador.vy = -7.5;
+      jugador.enSuelo = false;
+      saltos.push(tiempo);
+    }
+
+    saltoPendiente = false;
+
     distancia += velocidad;
 
     velocidad = Math.min(
@@ -357,8 +374,8 @@
     jugador.vy += .33;
     jugador.y += jugador.vy;
 
-    if (jugador.y >= suelo - jugador.h) {
-      jugador.y = suelo - jugador.h;
+    if (jugador.y >= 124) {
+      jugador.y = 124;
       jugador.vy = 0;
       jugador.enSuelo = true;
     }
@@ -374,17 +391,15 @@
 
       if (
         !c.recogido &&
-        c.x > jugador.x - 4 &&
-        c.x < jugador.x + jugador.w + 4 &&
+        c.x > 41 &&
+        c.x < 72 &&
         c.y > jugador.y - 4 &&
-        c.y < jugador.y + jugador.h + 4
+        c.y < jugador.y + 31
       ) {
         c.recogido = true;
         puntuacion++;
 
-        document.getElementById(
-          'puntuacion-juego'
-        ).textContent =
+        marcador.textContent =
           'Copitos recogidos: ' + puntuacion;
       }
     });
@@ -398,29 +413,26 @@
     );
 
     if (
-      obstaculos.some(o => colision(jugador, o))
+      obstaculos.some(o => colision(jugador, o)) ||
+      tiempo >= 21000
     ) {
-      terminar();
+      terminar(true);
     }
   }
 
   function ciclo(marca) {
     if (!jugando) return;
 
-    if (document.getElementById(
-      'pagina-juego'
-    ).hidden) {
-      terminar();
+    if (
+      document.getElementById('pagina-juego').hidden
+    ) {
+      terminar(false);
       return;
     }
 
     if (!ultimo) ultimo = marca;
 
-    acumulado += Math.min(
-      marca - ultimo,
-      100
-    );
-
+    acumulado += Math.min(marca - ultimo, 100);
     ultimo = marca;
 
     while (acumulado >= 1000 / 60 && jugando) {
@@ -446,58 +458,164 @@
     ultimo = 0;
     acumulado = 0;
 
+    saltos = [];
+    saltoPendiente = false;
     obstaculos = [];
     copitos = [];
 
-    jugador.y = suelo - jugador.h;
+    jugador.y = 124;
     jugador.vy = 0;
     jugador.enSuelo = true;
 
-    document.getElementById(
-      'puntuacion-juego'
-    ).textContent = 'Copitos recogidos: 0';
+    btnJugar.disabled = true;
+    btnPracticar.disabled = true;
 
-    document.getElementById(
-      'mensaje-juego'
-    ).textContent =
-      '¡Toca la pantalla para saltar!';
+    marcador.textContent = 'Copitos recogidos: 0';
+
+    aviso.textContent = partida
+      ? '¡Recoge 10 copitos para ganar una recompensa!'
+      : '¡Toca la pantalla para saltar!';
 
     animacion = requestAnimationFrame(ciclo);
   }
 
-  function terminar() {
+  async function terminar(completa) {
+    if (!jugando) return;
+
     jugando = false;
     cancelAnimationFrame(animacion);
 
-    document.getElementById(
-      'mensaje-juego'
-    ).textContent =
+    const id = partida;
+    const puntosFinales = puntuacion;
+    const framesFinales = tiempo;
+    const saltosFinales = [...saltos];
+
+    partida = null;
+
+    aviso.textContent =
       '¡Fin de la partida! Recogiste ' +
-      puntuacion +
-      ' copitos. Modo práctica, sin recompensa.';
+      puntosFinales + ' copitos.';
 
     dibujar();
+
+    try {
+      if (id && completa) {
+        aviso.textContent =
+          '¡Fin de la partida! Validando recompensa...';
+
+        const resultado = await rpc(
+          'finalizar_saltarin',
+          {
+            p_partida: id,
+            p_saltos: saltosFinales,
+            p_frames: framesFinales
+          }
+        );
+
+        aviso.textContent =
+          '¡Fin de la partida! Ganaste ' +
+          resultado.recompensa +
+          ' copito(s) para tu villa.';
+
+        try {
+          await actualizar();
+        } catch {
+          aviso.textContent +=
+            ' Actualiza la página para consultar el saldo.';
+        }
+
+      } else if (id) {
+        aviso.textContent =
+          '¡Fin de la partida! Partida interrumpida, sin recompensa.';
+
+      } else {
+        aviso.textContent += ' Modo práctica.';
+      }
+
+    } catch (error) {
+      aviso.textContent =
+        '¡Fin de la partida! ' + error.message;
+
+    } finally {
+      ocupado = false;
+      btnJugar.disabled = false;
+      btnPracticar.disabled = false;
+    }
   }
 
-  document.getElementById(
-    'iniciar-juego'
-  ).onclick = () => {
-    document.getElementById(
-      'mensaje-juego'
-    ).textContent =
-      'Las recompensas todavía no están habilitadas. Puedes practicar.';
+  btnJugar.textContent = '❄️ Jugar por copitos';
+  btnPracticar.textContent = '🎮 Practicar';
+
+  const reglas = document.createElement('p');
+
+  reglas.textContent =
+    '❄️ Recoge 10 copitos o más para ganar 1 copito ' +
+    'para tu villa. Tienes 3 intentos diarios con ' +
+    'recompensa y prácticas ilimitadas.';
+
+  reglas.style.fontSize = '13px';
+  reglas.style.textAlign = 'center';
+
+  canvas.before(reglas);
+
+  btnJugar.onclick = async () => {
+    if (ocupado || jugando) return;
+
+    ocupado = true;
+    btnJugar.disabled = true;
+    btnPracticar.disabled = true;
+
+    aviso.textContent = 'Preparando tu partida...';
+
+    try {
+      partida = await rpc('iniciar_saltarin');
+
+      recorrido = await rpc(
+        'recorrido_saltarin',
+        {
+          p_partida: partida
+        }
+      );
+
+      if (
+        !Array.isArray(recorrido) ||
+        recorrido.length !== 200
+      ) {
+        throw new Error('Recorrido no disponible');
+      }
+
+      if (
+        document.hidden ||
+        document.getElementById('pagina-juego').hidden
+      ) {
+        throw new Error('Partida interrumpida');
+      }
+
+      comenzar();
+
+    } catch (error) {
+      partida = null;
+      ocupado = false;
+      btnJugar.disabled = false;
+      btnPracticar.disabled = false;
+      aviso.textContent = error.message;
+    }
   };
 
-  document.getElementById(
-    'practicar-juego'
-  ).onclick = comenzar;
+  btnPracticar.onclick = () => {
+    if (ocupado || jugando) return;
 
-  document.getElementById(
-    'saltar'
-  ).addEventListener('pointerdown', e => {
-    e.preventDefault();
-    saltar();
-  });
+    partida = null;
+    recorrido = [];
+
+    comenzar();
+  };
+
+  document.getElementById('saltar')
+    .addEventListener('pointerdown', e => {
+      e.preventDefault();
+      saltar();
+    });
 
   canvas.addEventListener('pointerdown', e => {
     e.preventDefault();
@@ -518,9 +636,16 @@
   document.addEventListener(
     'visibilitychange',
     () => {
-      if (document.hidden && jugando) terminar();
+      if (document.hidden && jugando) {
+        terminar(false);
+      }
     }
   );
+
+  document.getElementById('cerrar-sesion')
+    ?.addEventListener('click', () => {
+      if (jugando) terminar(false);
+    });
 
   dibujar();
 
