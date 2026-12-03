@@ -4,30 +4,25 @@
   let audio = null;
   let volumen = null;
   let silenciado = false;
-  let musica = null;
   let jugando = false;
   let ultimoPuntaje = 0;
-  let notaActual = 0;
+  let ultimoSalto = 0;
 
   function prepararAudio() {
     try {
       if (!audio) {
-        const AudioContext =
-          window.AudioContext ||
+        const AC = window.AudioContext ||
           window.webkitAudioContext;
 
-        if (!AudioContext) return false;
+        if (!AC) return false;
 
-        audio = new AudioContext();
+        audio = new AC();
         volumen = audio.createGain();
         volumen.gain.value = silenciado ? 0 : .22;
         volumen.connect(audio.destination);
       }
 
-      if (audio.state === 'suspended') {
-        audio.resume().catch(() => {});
-      }
-
+      audio.resume().catch(() => {});
       return true;
     } catch {
       return false;
@@ -45,39 +40,36 @@
     if (!audio || silenciado) return;
 
     const inicio = audio.currentTime + retraso;
-    const oscilador = audio.createOscillator();
-    const ganancia = audio.createGain();
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
 
-    oscilador.type = tipo;
+    osc.type = tipo;
 
-    oscilador.frequency.setValueAtTime(
+    osc.frequency.setValueAtTime(
       frecuencia, inicio
     );
 
     if (frecuenciaFinal) {
-      oscilador.frequency.exponentialRampToValueAtTime(
-        frecuenciaFinal,
-        inicio + duracion
+      osc.frequency.exponentialRampToValueAtTime(
+        frecuenciaFinal, inicio + duracion
       );
     }
 
-    ganancia.gain.setValueAtTime(.001, inicio);
+    gain.gain.setValueAtTime(.001, inicio);
 
-    ganancia.gain.exponentialRampToValueAtTime(
-      intensidad,
-      inicio + .015
+    gain.gain.exponentialRampToValueAtTime(
+      intensidad, inicio + .015
     );
 
-    ganancia.gain.exponentialRampToValueAtTime(
-      .001,
-      inicio + duracion
+    gain.gain.exponentialRampToValueAtTime(
+      .001, inicio + duracion
     );
 
-    oscilador.connect(ganancia);
-    ganancia.connect(volumen);
+    osc.connect(gain);
+    gain.connect(volumen);
 
-    oscilador.start(inicio);
-    oscilador.stop(inicio + duracion + .02);
+    osc.start(inicio);
+    osc.stop(inicio + duracion + .02);
   }
 
   function salto() {
@@ -98,85 +90,12 @@
   function celebrar() {
     [523, 659, 784, 1046].forEach(
       (nota, i) => {
-        tono(nota, .24, 'triangle', .24, i * .11);
+        tono(
+          nota, .24, 'triangle',
+          .24, i * .11
+        );
       }
     );
-  }
-
-  // Melodia original estilo navideno retro.
-
-  const melodia = [
-    523, 659, 784, 659,
-    587, 698, 880, 698,
-    659, 784, 1046, 784,
-    698, 587, 523, 0,
-    784, 659, 587, 659,
-    880, 784, 698, 587,
-    659, 523, 587, 784,
-    659, 587, 523, 0
-  ];
-
-  const bajos = [
-    261, 293, 329, 349,
-    261, 293, 392, 261
-  ];
-
-  function iniciarMusica() {
-    detenerMusica();
-
-    if (silenciado || !audio) return;
-
-    notaActual = 0;
-
-    musica = setInterval(() => {
-      if (!jugando || silenciado) return;
-
-      const nota =
-        melodia[notaActual % melodia.length];
-
-      if (nota) {
-        tono(nota, .22, 'triangle', .10);
-      }
-
-      if (notaActual % 4 === 0) {
-        const bajo = bajos[
-          Math.floor(notaActual / 4) %
-          bajos.length
-        ];
-
-        tono(bajo, .45, 'sine', .08);
-      }
-
-      if (notaActual % 8 === 0) {
-        tono(2093, .14, 'sine', .05);
-      }
-
-      notaActual++;
-
-    }, 260);
-  }
-
-  function detenerMusica() {
-    clearInterval(musica);
-    musica = null;
-  }
-
-  function comenzar() {
-    prepararAudio();
-
-    jugando = true;
-    ultimoPuntaje = 0;
-
-    celebrar();
-    iniciarMusica();
-  }
-
-  function terminar() {
-    if (!jugando) return;
-
-    jugando = false;
-    detenerMusica();
-    derrota();
   }
 
   const canvas =
@@ -197,19 +116,25 @@
   const mensaje =
     document.getElementById('mensaje-juego');
 
-  if (!canvas || !practicar || !puntuacion ||
-      !mensaje || !saltar || !jugar) return;
-
   const controles =
     document.querySelector('.controles-juego');
+
+  if (
+    !canvas || !practicar || !jugar ||
+    !saltar || !puntuacion ||
+    !mensaje || !controles
+  ) return;
 
   const botonAudio =
     document.createElement('button');
 
   botonAudio.type = 'button';
-  botonAudio.textContent = '🔊 Sonido activado';
-  botonAudio.setAttribute('aria-pressed', 'true');
+  botonAudio.textContent = '🔔 Efectos activados';
   botonAudio.style.background = '#497c65';
+
+  botonAudio.setAttribute(
+    'aria-pressed', 'true'
+  );
 
   botonAudio.onclick = () => {
     prepararAudio();
@@ -222,29 +147,30 @@
     }
 
     botonAudio.textContent = silenciado
-      ? '🔇 Sonido desactivado'
-      : '🔊 Sonido activado';
+      ? '🔇 Efectos apagados'
+      : '🔔 Efectos activados';
 
     botonAudio.setAttribute(
-      'aria-pressed', String(!silenciado)
+      'aria-pressed',
+      String(!silenciado)
     );
-
-    if (silenciado) {
-      detenerMusica();
-    } else if (jugando) {
-      iniciarMusica();
-    }
   };
 
   controles.append(botonAudio);
 
-  practicar.addEventListener('click', comenzar);
+  practicar.addEventListener('click', () => {
+    prepararAudio();
+
+    jugando = true;
+    ultimoPuntaje = 0;
+    ultimoSalto = 0;
+
+    celebrar();
+  });
 
   jugar.addEventListener('click', () => {
     prepararAudio();
   });
-
-  let ultimoSalto = 0;
 
   function sonidoSalto() {
     if (!jugando) return;
@@ -269,15 +195,17 @@
     if (
       jugando &&
       !e.repeat &&
-      ['Space', 'ArrowUp', 'KeyW'].includes(e.code)
+      ['Space', 'ArrowUp', 'KeyW']
+        .includes(e.code)
     ) {
       sonidoSalto();
     }
   });
 
-  const observarPuntos = new MutationObserver(() => {
+  new MutationObserver(() => {
     const numero = Number(
-      puntuacion.textContent.match(/\d+/)?.[0] || 0
+      puntuacion.textContent.match(/\d+/)?.[0]
+      || 0
     );
 
     if (jugando && numero > ultimoPuntaje) {
@@ -292,21 +220,24 @@
     }
 
     ultimoPuntaje = numero;
-  });
 
-  observarPuntos.observe(puntuacion, {
+  }).observe(puntuacion, {
     childList: true,
     characterData: true,
     subtree: true
   });
 
-  const observarMensaje = new MutationObserver(() => {
-    if (mensaje.textContent.includes('Fin de la partida')) {
-      terminar();
+  new MutationObserver(() => {
+    if (
+      jugando &&
+      mensaje.textContent.includes(
+        'Fin de la partida'
+      )
+    ) {
+      jugando = false;
+      derrota();
     }
-  });
-
-  observarMensaje.observe(mensaje, {
+  }).observe(mensaje, {
     childList: true,
     characterData: true,
     subtree: true
@@ -315,10 +246,7 @@
   document.addEventListener(
     'visibilitychange',
     () => {
-      if (document.hidden) {
-        jugando = false;
-        detenerMusica();
-      }
+      if (document.hidden) jugando = false;
     }
   );
 
@@ -327,7 +255,6 @@
       b.addEventListener('click', () => {
         if (b.dataset.pagina !== 'juego') {
           jugando = false;
-          detenerMusica();
         }
       });
     });
@@ -335,7 +262,6 @@
   document.getElementById('cerrar-sesion')
     ?.addEventListener('click', () => {
       jugando = false;
-      detenerMusica();
     });
 
 })();
