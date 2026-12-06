@@ -1002,3 +1002,346 @@
     });
 
 })();
+  // Estacion interactiva de cocina
+
+  const preparaciones = [
+    ['leche', 'chocolate', 'calentar', 'servir'],
+    ['harina', 'azucar', 'mezclar', 'moldear',
+      'hornear', 'servir'],
+    ['cafe', 'preparar', 'leche', 'calentar',
+      'servir'],
+    ['harina', 'harina', 'chocolate', 'azucar',
+      'mezclar', 'hornear', 'decorar', 'servir'],
+    ['cafe', 'preparar', 'chocolate', 'leche',
+      'mezclar', 'calentar', 'servir']
+  ];
+
+  const accionesCocina = [
+    ['leche', '🥛 Leche'],
+    ['chocolate', '🍫 Chocolate'],
+    ['harina', '🌾 Harina'],
+    ['cafe', '☕ Café'],
+    ['azucar', '🍬 Azúcar'],
+    ['mezclar', '🥣 Mezclar'],
+    ['moldear', '🍪 Moldear'],
+    ['hornear', '🔥 Hornear'],
+    ['calentar', '♨️ Calentar'],
+    ['preparar', '☕ Preparar café'],
+    ['decorar', '✨ Decorar'],
+    ['servir', '🍽️ Servir']
+  ];
+
+  let cocinando = false;
+
+  const entregarPedido = servir;
+  const iniciarCafeOriginal = iniciar;
+
+  iniciar = function() {
+    if (cocinando) return;
+    iniciarCafeOriginal();
+  };
+
+  servir = function(indice) {
+    if (cocinando || estado.terminado) return;
+
+    const cliente = estado.clientes[indice];
+    const receta = recetas[cliente.receta];
+
+    if (cliente.servido ||
+        !puedePreparar(receta)) return;
+
+    cocinando = true;
+
+    const pasos = preparaciones[cliente.receta];
+
+    let progreso = 0;
+    let errores = 0;
+
+    const fondo = document.createElement('div');
+
+    fondo.style.cssText = `
+      position:fixed;
+      inset:0;
+      background:rgba(35,18,24,.82);
+      z-index:99999;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:12px;
+    `;
+
+    const cocina = document.createElement('section');
+
+    cocina.style.cssText = `
+      width:100%;
+      max-width:440px;
+      max-height:90vh;
+      overflow:auto;
+      background:#fff3df;
+      color:#593b35;
+      border:4px solid #b52f45;
+      border-radius:20px;
+      padding:16px;
+      text-align:center;
+      box-sizing:border-box;
+    `;
+
+    const personaje = avatar(cliente.tipo, false);
+    personaje.style.width = '75px';
+
+    const titulo = nodo('h2', receta.nombre);
+    titulo.style.color = '#873044';
+
+    const saludo = nodo(
+      'p', cliente.nombre +
+      ': ¡Espero que quede delicioso! ♡'
+    );
+
+    const lienzo = document.createElement('canvas');
+
+    lienzo.width = 160;
+    lienzo.height = 110;
+
+    lienzo.style.cssText = `
+      width:100%;
+      max-width:250px;
+      image-rendering:pixelated;
+      background:#ead1bb;
+      border-radius:12px;
+    `;
+
+    const ctx = lienzo.getContext('2d');
+
+    const instrucciones = nodo('p');
+    const indicador = nodo('strong');
+    const aviso = nodo('p');
+
+    const barra = nodo('div');
+
+    barra.style.cssText = `
+      height:10px;
+      background:#dfc8b7;
+      border-radius:10px;
+      overflow:hidden;
+      margin:12px 0;
+    `;
+
+    const avance = nodo('div');
+
+    avance.style.cssText = `
+      height:100%;
+      width:0%;
+      background:#497c65;
+      transition:width .2s;
+    `;
+
+    barra.append(avance);
+
+    const controles = nodo('div');
+
+    controles.style.cssText = `
+      display:grid;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:6px;
+    `;
+
+    function dibujarPreparacion() {
+      ctx.clearRect(0, 0, 160, 110);
+
+      function r(x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, h);
+      }
+
+      r(0, 0, 160, 110, '#ead1bb');
+      r(0, 90, 160, 20, '#b78470');
+
+      const esPostre =
+        cliente.receta === 1 ||
+        cliente.receta === 3;
+
+      if (esPostre) {
+        r(24, 72, 112, 10, '#fffdf8');
+        r(36, 65, 88, 10, '#d5b99d');
+
+        if (progreso > 0) {
+          r(40, 48, 80, 24, '#d7b078');
+        }
+
+        if (pasos.slice(0, progreso)
+            .includes('hornear')) {
+          r(40, 48, 80, 24, '#a96b42');
+        }
+
+        if (pasos.slice(0, progreso)
+            .includes('decorar')) {
+          r(40, 42, 80, 8, '#fff3df');
+          r(58, 35, 8, 8, '#b52f45');
+          r(94, 35, 8, 8, '#497c65');
+        }
+
+      } else {
+        r(40, 30, 68, 56, '#873044');
+        r(108, 42, 18, 30, '#873044');
+        r(108, 49, 11, 16, '#ead1bb');
+
+        r(46, 36, 56, 43, '#fff3df');
+
+        if (progreso > 0) {
+          r(46, 50, 56, 29, '#fffdf8');
+        }
+
+        if (pasos.slice(0, progreso)
+            .includes('cafe')) {
+          r(46, 45, 56, 34, '#a87952');
+        }
+
+        if (pasos.slice(0, progreso)
+            .includes('chocolate')) {
+          r(46, 42, 56, 37, '#925b40');
+        }
+
+        if (pasos.slice(0, progreso)
+            .includes('calentar')) {
+          r(57, 14, 4, 13, '#fffdf8');
+          r(78, 7, 4, 18, '#fffdf8');
+          r(92, 15, 4, 12, '#fffdf8');
+        }
+      }
+    }
+
+    function actualizarCocina() {
+      avance.style.width =
+        (progreso / pasos.length * 100) + '%';
+
+      indicador.textContent =
+        'Paso ' + Math.min(progreso + 1, pasos.length) +
+        ' de ' + pasos.length;
+
+      const recetaVisible = estado.dia <= 4;
+
+      instrucciones.textContent = recetaVisible
+        ? pasos.map((paso, i) => {
+            const accion = accionesCocina.find(
+              a => a[0] === paso
+            );
+
+            return (i < progreso ? '✓ ' : '') +
+              accion[1];
+          }).join(' → ')
+        : '¡Recuerda el orden de la receta!';
+
+      dibujarPreparacion();
+    }
+
+    function cerrarCocina() {
+      cocinando = false;
+      fondo.remove();
+    }
+
+    function realizarAccion(accion) {
+      if (!cocinando) return;
+
+      activarAudio();
+
+      if (accion !== pasos[progreso]) {
+        errores++;
+
+        sonido('error');
+
+        aviso.textContent =
+          '¡Ups! Ese no era el paso correcto.';
+
+        if (errores >= 3) {
+          aviso.textContent =
+            '💡 Pista: ' +
+            accionesCocina.find(
+              a => a[0] === pasos[progreso]
+            )[1];
+        }
+
+        return;
+      }
+
+      progreso++;
+      aviso.textContent = '¡Muy bien! ♡';
+
+      tono(72 + progreso, .15, .05);
+
+      actualizarCocina();
+
+      if (progreso === pasos.length) {
+        cerrarCocina();
+        entregarPedido(indice);
+      }
+    }
+
+    accionesCocina.forEach(([id, texto]) => {
+      const b = boton(
+        texto, () => realizarAccion(id)
+      );
+
+      b.style.cssText = `
+        background:#497c65;
+        color:white;
+        border:0;
+        border-radius:8px;
+        padding:12px 4px;
+        font-size:12px;
+        cursor:pointer;
+      `;
+
+      controles.append(b);
+    });
+
+    const cancelar = boton(
+      'Volver a la cafetería',
+      cerrarCocina
+    );
+
+    cancelar.style.cssText = `
+      background:#873044;
+      color:white;
+      border:0;
+      border-radius:10px;
+      padding:12px;
+      width:100%;
+      margin-top:12px;
+    `;
+
+    const consultarReceta = boton(
+      '📖 Consultar receta',
+      () => {
+        instrucciones.textContent =
+          pasos.map(paso =>
+            accionesCocina.find(
+              a => a[0] === paso
+            )[1]
+          ).join(' → ');
+      }
+    );
+
+    cocina.append(
+      personaje,
+      titulo,
+      saludo,
+      lienzo,
+      indicador,
+      barra,
+      instrucciones,
+      consultarReceta,
+      controles,
+      aviso,
+      cancelar
+    );
+
+    fondo.append(cocina);
+    document.body.append(fondo);
+
+    actualizarCocina();
+  };
+
+  document.getElementById('cerrar-sesion')
+    ?.addEventListener('click', () => {
+      cocinando = false;
+    });
