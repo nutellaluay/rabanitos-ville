@@ -1042,3 +1042,35 @@ cargarSesion().catch(e => {
     document.getElementById('panel-admin')
   );
 })();
+/* Compras exclusivas para representantes */
+
+(() => {
+  const tiendaOriginal = dibujarTienda;
+
+  dibujarTienda = function() {
+    tiendaOriginal();
+
+    if (!perfil) return;
+
+    const catalogo = document.getElementById('catalogo');
+
+    if (!catalogo) return;
+
+    if (perfil.rol !== 'representante') {
+      catalogo.querySelectorAll('button').forEach(b => {
+        b.disabled = true;
+        b.textContent = '🔒 Solo representantes';
+      });
+
+      const aviso = nodo(
+        'p',
+        '⭐ Solo los Guardianes de la Estrella pueden comprar decoraciones para su villa.'
+      );
+
+      aviso.style.textAlign = 'center';
+      aviso.style.padding = '12px';
+
+      catalogo.prepend(aviso);
+    }
+  };
+})();
