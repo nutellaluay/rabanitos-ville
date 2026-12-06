@@ -1002,7 +1002,7 @@
     });
 
 })();
-  // Estacion interactiva de cocina
+    // Estacion interactiva de cocina
 
   const preparaciones = [
     ['leche', 'chocolate', 'calentar', 'servir'],
@@ -1231,7 +1231,14 @@
           }).join(' → ')
         : '¡Recuerda el orden de la receta!';
 
-      dibujarPreparacion();
+  dibujarPreparacion();
+
+      controles.querySelectorAll('button').forEach(b => {
+        if (b.textContent === '🍽️ Servir') {
+          b.disabled = progreso !== pasos.length - 1;
+          b.style.opacity = b.disabled ? '.4' : '1';
+        }
+      });
     }
 
     function cerrarCocina() {
@@ -1345,3 +1352,4 @@
     ?.addEventListener('click', () => {
       cocinando = false;
     });
+})();
