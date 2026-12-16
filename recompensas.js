@@ -70,23 +70,6 @@
       text-align: right;
     }
 
-    .recompensas-barra {
-      height: 12px;
-      border-radius: 20px;
-      background: #eaded7;
-      overflow: hidden;
-      margin: 12px 0;
-    }
-
-    .recompensas-barra div {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(
-        90deg, #497c65, #e9c477
-      );
-      transition: width .3s;
-    }
-
     @media (max-width: 600px) {
       .recompensas-contador strong {
         font-size: 19px;
@@ -114,19 +97,15 @@
       </div>
 
       <div class="recompensas-contador">
-        <strong id="saltarin-personal">--/5</strong>
-        <small>Tus copitos</small>
+        <strong id="saltarin-personal">--</strong>
+        <small>Tus copitos de hoy</small>
       </div>
 
       <div class="recompensas-contador">
-        <strong id="saltarin-villa">--/30</strong>
-        <small>Copitos de la villa</small>
+        <strong id="saltarin-villa">--</strong>
+        <small>Copitos de la villa hoy</small>
       </div>
 
-    </div>
-
-    <div class="recompensas-barra">
-      <div id="saltarin-barra"></div>
     </div>
 
     <p id="saltarin-estado" role="status">
@@ -135,6 +114,11 @@
 
     <details>
       <summary>¿Cuántos copitos puedo ganar?</summary>
+
+      <p>
+        Cada 10 copitos recolectados suman 1 ❄️
+        para tu villa, hasta 20 ❄️ por partida.
+      </p>
 
       <table class="recompensas-tabla">
         <thead>
@@ -149,8 +133,8 @@
           <tr><td>10–19</td><td>1 ❄️</td></tr>
           <tr><td>20–29</td><td>2 ❄️</td></tr>
           <tr><td>30–39</td><td>3 ❄️</td></tr>
-          <tr><td>40–49</td><td>4 ❄️</td></tr>
-          <tr><td>50 o más</td><td>5 ❄️</td></tr>
+          <tr><td>…</td><td>…</td></tr>
+          <tr><td>200 o más</td><td>20 ❄️</td></tr>
         </tbody>
       </table>
 
@@ -174,7 +158,20 @@
   jugar.textContent = '❄️ Jugar por copitos';
   practicar.textContent = '🎮 Practicar sin límite';
 
-  jugar.disabled = true;
+  // Si el servidor no envia un dato, se muestra "--".
+
+  function cifra(valor) {
+    const n = Number(valor);
+
+    return valor !== null &&
+      valor !== '' &&
+      Number.isFinite(n) ? n : null;
+  }
+
+  function mostrar(id, valor, sufijo = '') {
+    document.getElementById(id).textContent =
+      (valor === null ? '--' : valor) + sufijo;
+  }
 
   async function actualizarRecompensas() {
     const estado = document.getElementById(
@@ -186,45 +183,42 @@
         await window.db.rpc('estado_saltarin');
 
       if (error) throw error;
+      if (!data) throw new Error('Sin datos');
 
-      document.getElementById(
-        'saltarin-intentos'
-      ).textContent =
-        data.intentos_restantes + '/3';
+      const intentos = cifra(data.intentos_restantes);
 
-      document.getElementById(
-        'saltarin-personal'
-      ).textContent =
-        data.copitos_ganados + '/5';
+      mostrar('saltarin-intentos', intentos, '/3');
 
-      document.getElementById(
-        'saltarin-villa'
-      ).textContent =
-        data.copitos_villa_hoy + '/30';
+      mostrar(
+        'saltarin-personal',
+        cifra(data.copitos_ganados)
+      );
 
-      document.getElementById(
-        'saltarin-barra'
-      ).style.width =
-        Math.min(
-          100,
-          data.copitos_villa_hoy / 30 * 100
-        ) + '%';
+      mostrar(
+        'saltarin-villa',
+        cifra(data.copitos_villa_hoy)
+      );
 
-      if (data.copitos_villa_hoy >= 30) {
+      if (intentos === null) {
+        estado.textContent = '';
+      } else if (intentos <= 0) {
         estado.textContent =
-          '¡Tu villa alcanzó su meta diaria! 🎉';
-      } else if (data.copitos_ganados >= 5) {
+          'Ya utilizaste tus intentos de hoy. ' +
+          '¡Puedes seguir practicando!';
+      } else if (intentos === 1) {
         estado.textContent =
-          '¡Ya ganaste tus cinco copitos de hoy!';
-      } else if (data.intentos_restantes <= 0) {
-        estado.textContent =
-          'Ya utilizaste tus intentos de hoy.';
+          'Te queda 1 intento con recompensa hoy.';
       } else {
         estado.textContent =
-          'Las recompensas estarán disponibles pronto.';
+          'Te quedan ' + intentos +
+          ' intentos con recompensa hoy.';
       }
 
     } catch (error) {
+      mostrar('saltarin-intentos', null, '/3');
+      mostrar('saltarin-personal', null);
+      mostrar('saltarin-villa', null);
+
       estado.textContent =
         'No se pudieron consultar las recompensas.';
     }
@@ -240,5 +234,36 @@
       'click', actualizarRecompensas
     );
   });
+
+  // Actualizar los contadores al terminar una partida
+  // con recompensa. Las practicas no gastan intentos.
+
+  const aviso = document.getElementById(
+    'mensaje-juego'
+  );
+
+  if (aviso) {
+    let ultimoAviso = '';
+
+    new MutationObserver(() => {
+      const texto = aviso.textContent;
+
+      if (texto === ultimoAviso) return;
+
+      ultimoAviso = texto;
+
+      if (
+        texto.includes('Fin de la partida') &&
+        !texto.includes('Validando') &&
+        !texto.includes('Modo práctica')
+      ) {
+        actualizarRecompensas();
+      }
+    }).observe(aviso, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  }
 
 })();
