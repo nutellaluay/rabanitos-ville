@@ -392,9 +392,16 @@ function dibujarVilla() {
     if (item) {
       const p = productoDe(item);
 
+      // Solo se aceptan los estilos conocidos: un valor
+      // inesperado no debe romper el dibujo de la villa.
+
+      const estiloValido = estilos.some(
+        ([valor]) => valor === item.estilo
+      ) ? item.estilo : 'fresa';
+
       casilla.classList.add(
         'ocupada',
-        `estilo-${item.estilo}`
+        `estilo-${estiloValido}`
       );
 
       if (p) {

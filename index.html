@@ -5,9 +5,34 @@
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#e8d9fa">
+
+  <!-- Política de seguridad: el navegador solo carga
+       recursos de los sitios de esta lista y no ejecuta
+       código escrito dentro del HTML. Si agregas un
+       script, fuente o imagen de otro sitio, hay que
+       anotarlo aquí o quedará bloqueado. -->
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self';
+      script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js;
+      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+      font-src https://fonts.gstatic.com;
+      img-src 'self' data:;
+      connect-src https://prwsjemldjydkntacebc.supabase.co wss://prwsjemldjydkntacebc.supabase.co;
+      object-src 'none';
+      base-uri 'self';
+      form-action 'self'">
+
   <title>Rabanitos | Villas Navideñas</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Versión fija de Supabase con huella (integrity):
+       si el archivo del CDN cambia, el navegador no lo
+       ejecuta. Para actualizarla hay que cambiar la
+       versión aquí y en la política de arriba, y poner
+       la huella nueva. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+    integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+    crossorigin="anonymous"></script>
 <script src="art.js" defer></script>
 <script src="app.js?v=4" defer></script>
   <script src="game.js" defer></script>
@@ -94,7 +119,8 @@
           Código secreto de tu villa
         </label>
         <input id="reg-codigo"
-          type="password" required>
+          type="password" required
+          autocomplete="off">
 
         <label for="reg-personaje">
           Elige tu personaje
