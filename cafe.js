@@ -92,13 +92,42 @@
   //   coberturas: minimo y maximo de coberturas por pedido
   //   barrido:    segundos que tarda la flecha en cruzar la barra
   //   paciencia:  segundos que espera el cliente (0 = sin prisa)
+  //   memoria:    que parte de la nota se tapa al cocinar:
+  //               '' nada, 'parcial' el punto y las coberturas,
+  //               'total' tambien los ingredientes
+  //   novedad:    lo nuevo del dia; se anuncia la vispera
 
   const dias = [
-    { clientes: 3, recetas: 3, coberturas: [1, 1], barrido: 2.6, paciencia: 0, pistas: true },
-    { clientes: 4, recetas: 3, coberturas: [1, 1], barrido: 2.2, paciencia: 75, pistas: false },
-    { clientes: 4, recetas: 5, coberturas: [1, 2], barrido: 1.9, paciencia: 65, pistas: false },
-    { clientes: 5, recetas: 5, coberturas: [1, 2], barrido: 1.6, paciencia: 55, pistas: false },
-    { clientes: 5, recetas: 5, coberturas: [2, 2], barrido: 1.35, paciencia: 48, pistas: false }
+    {
+      clientes: 3, recetas: 3, coberturas: [1, 1],
+      barrido: 2.6, paciencia: 0, pistas: true,
+      memoria: '',
+      novedad: ''
+    },
+    {
+      clientes: 4, recetas: 3, coberturas: [1, 1],
+      barrido: 2.2, paciencia: 50, pistas: false,
+      memoria: '',
+      novedad: 'clientes con prisa y sin pistas.'
+    },
+    {
+      clientes: 4, recetas: 5, coberturas: [1, 2],
+      barrido: 1.9, paciencia: 46, pistas: false,
+      memoria: 'parcial',
+      novedad: 'la nota tapa el punto y las coberturas.'
+    },
+    {
+      clientes: 5, recetas: 5, coberturas: [1, 2],
+      barrido: 1.6, paciencia: 42, pistas: false,
+      memoria: 'parcial',
+      novedad: 'más clientes y la flecha más rápida.'
+    },
+    {
+      clientes: 5, recetas: 5, coberturas: [2, 2],
+      barrido: 1.35, paciencia: 40, pistas: false,
+      memoria: 'total',
+      novedad: 'se tapa toda la nota. ¡Último día!'
+    }
   ];
 
   const nombres = [
@@ -132,6 +161,14 @@
   // Segundos que tarda el cliente en llegar al mostrador.
 
   const LLEGADA = 0.7;
+
+  // Segundos que dura un vistazo a la nota tapada.
+
+  const VISTAZO = 2.5;
+
+  // Parte extra del pago por entregar bien un pedido de memoria.
+
+  const BONO_MEMORIA = .25;
 
   // ------------------------------------------------------------
   // Seccion en la pagina
@@ -294,6 +331,14 @@
       <p>Son cinco días. El primero es de práctica,
       con pistas y sin prisa; después llegan más
       clientes y con menos paciencia.</p>
+
+      <p><b>Pedidos de memoria.</b>
+      Desde el día 3 la nota tapa el punto y las
+      coberturas mientras cocinas, y el último día
+      se tapa completa. Si no la recuerdas, toca la
+      nota para verla un momento. Si entregas un buen
+      pedido (4 estrellas o más) sin mirarla, ganas
+      un bono de monedas.</p>
 
       <p>Las monedas de la cafetería no son
       los copitos de tu villa.
@@ -860,6 +905,8 @@
     pedidos: 0,
     estrellas: 0,
     perfectos: 0,
+    memoria: 0,
+    memoriaPosible: 0,
     monedasDia: 0,
     estrellasDia: 0,
     t: 0
@@ -916,6 +963,10 @@
       // Decorar.
       elegidas: [],
 
+      // Vistazos a la nota en los dias de memoria.
+      vistazo: 0,
+      vistazos: 0,
+
       // Espera del cliente, en segundos.
       espera: 0,
 
@@ -926,7 +977,8 @@
       notas: null,
       total: 0,
       estrellas: 0,
-      pago: 0
+      pago: 0,
+      bono: 0
     };
   }
 
@@ -936,6 +988,8 @@
     juego.pedidos = 0;
     juego.estrellas = 0;
     juego.perfectos = 0;
+    juego.memoria = 0;
+    juego.memoriaPosible = 0;
 
     notaActual = 0;
 
@@ -959,10 +1013,19 @@
       const [minimo, maximo] = nivel.coberturas;
       const cuantas = minimo + azar(maximo - minimo + 1);
 
+      // Dos clientes seguidos nunca piden la misma receta.
+
+      let receta = azar(nivel.recetas);
+
+      if (i > 0 && receta === juego.clientes[i - 1].receta) {
+        receta = (receta + 1 + azar(nivel.recetas - 1)) %
+          nivel.recetas;
+      }
+
       juego.clientes.push({
         nombre: lista[i],
         tipo: azar(6),
-        receta: azar(nivel.recetas),
+        receta,
         punto: azar(3),
         coberturas: barajar(coberturas)
           .slice(0, cuantas)
@@ -1067,6 +1130,29 @@
     sonido('toque');
   }
 
+  // Que parte de la nota esta tapada ahora mismo:
+  // '' nada, 'parcial' o 'total'. Durante un vistazo, nada.
+
+  function tapado(o) {
+    return o.vistazo > 0 ? '' : dias[juego.dia].memoria;
+  }
+
+  function verNota() {
+    const o = juego.orden;
+
+    const cocinando =
+      juego.pantalla === 'preparar' ||
+      juego.pantalla === 'coccion' ||
+      juego.pantalla === 'decorar';
+
+    if (!o || !cocinando || !tapado(o)) return;
+
+    o.vistazo = VISTAZO;
+    o.vistazos++;
+
+    sonido('toque');
+  }
+
   function notaEspera(o) {
     const paciencia = dias[juego.dia].paciencia;
 
@@ -1115,8 +1201,22 @@
       recetas[o.receta].precio * (.4 + .6 * o.total / 100)
     );
 
-    juego.monedas += o.pago;
-    juego.monedasDia += o.pago;
+    // Bono por hacerlo de memoria: sin mirar la nota
+    // y con cuatro estrellas o mas.
+
+    const memoria = dias[juego.dia].memoria;
+
+    o.bono = memoria && !o.vistazos && o.estrellas >= 4
+      ? Math.round(o.pago * BONO_MEMORIA) : 0;
+
+    if (memoria) {
+      juego.memoriaPosible++;
+
+      if (o.bono) juego.memoria++;
+    }
+
+    juego.monedas += o.pago + o.bono;
+    juego.monedasDia += o.pago + o.bono;
     juego.estrellas += o.estrellas;
     juego.estrellasDia += o.estrellas;
     juego.pedidos++;
@@ -1161,6 +1261,7 @@
     if (!o) return;
 
     if (o.fallo > 0) o.fallo = Math.max(0, o.fallo - dt);
+    if (o.vistazo > 0) o.vistazo = Math.max(0, o.vistazo - dt);
 
     const nivel = dias[juego.dia];
 
@@ -1353,6 +1454,10 @@
     }
   }
 
+  function buscarIngrediente(id) {
+    return ingredientes.find(i => i.id === id);
+  }
+
   function lista(ids) {
     return ids.map(
       id => coberturas.find(c => c.id === id).nombre
@@ -1513,9 +1618,12 @@
 
   // Producto a la izquierda y nota del pedido a la derecha.
 
+  let notaTocable = false;
+
   function dibujarMesa(o, estacion) {
     const receta = recetas[o.receta];
     const punto = puntos[receta.tipo];
+    const oculta = tapado(o);
 
     actualizarProducto(o);
 
@@ -1566,6 +1674,14 @@
         borde(x - 12, 229, 24, 24, 7, COL.oroOscuro, 1.5);
       }
 
+      if (oculta === 'total' && !hecho) {
+        texto('?', x, 242, {
+          tam: 14, peso: 900, color: COL.suave, alin: 'center'
+        });
+
+        return;
+      }
+
       ctx.globalAlpha = hecho ? .35 : 1;
       texto(ingrediente.emoji, x, 242, { tam: 15, alin: 'center' });
       ctx.globalAlpha = 1;
@@ -1576,6 +1692,22 @@
         });
       }
     });
+
+    // En los dias de memoria toda la nota se puede tocar
+    // para verla un momento.
+
+    notaTocable = !!dias[juego.dia].memoria;
+
+    if (oculta) {
+      caja(178, 257, 122, 28, 9, '#f8e6bd');
+      borde(178, 257, 122, 28, 9, COL.oroOscuro, 1.5);
+
+      texto('👀 Ver nota', 239, 272, {
+        tam: 12, peso: 800, alin: 'center'
+      });
+
+      return;
+    }
 
     const marca = !o.detenido ? ''
       : o.puntoLogrado === o.punto ? '✓ ' : '✗ ';
@@ -1594,6 +1726,13 @@
       peso: estacion === 'decorar' ? 900 : 700,
       color: estacion === 'decorar' ? COL.rojo : COL.texto
     });
+
+    // Tiempo que queda del vistazo.
+
+    if (o.vistazo > 0) {
+      caja(178, 287, Math.max(3, 122 * o.vistazo / VISTAZO), 3, 1.5,
+        COL.oroOscuro);
+    }
   }
 
   function indicacion(cadena, color) {
@@ -1662,6 +1801,8 @@
       const receta = recetas[o.receta];
       const punto = puntos[receta.tipo];
       const llego = juego.t >= LLEGADA;
+      const memoria = dias[juego.dia].memoria;
+      const pasos = receta.pasos.map(buscarIngrediente);
 
       caja(10, 188, 300, 150, 12, COL.tarjeta);
       borde(10, 188, 300, 150, 12, COL.linea, 2);
@@ -1674,24 +1815,29 @@
         });
       } else {
         anuncio = o.cliente.nombre + ' pide: ' + receta.nombre +
+          '. Lleva: ' + pasos.map(i => i.nombre).join(', ') +
           '. Punto: ' + punto.nombres[o.punto] +
-          '. Con: ' + lista(o.coberturas) + '.';
+          '. Con: ' + lista(o.coberturas) + '.' +
+          (memoria ? ' Memorízalo: la nota se tapará.' : '');
 
-        texto(o.cliente.nombre + ' dice:', 24, 206, {
-          tam: 11, peso: 800, color: COL.suave
+        texto(o.cliente.nombre + ' dice: ¡Hola! Quisiera…', 24, 206, {
+          tam: 11, peso: 800, color: COL.suave, max: 274
         });
 
-        texto('¡Hola! Quisiera…', 24, 225, { tam: 13 });
-
-        texto(receta.emoji + '  ' + receta.nombre, 24, 251, {
+        texto(receta.emoji + '  ' + receta.nombre, 24, 229, {
           tam: 15, peso: 900, color: COL.vino, max: 274
         });
 
-        texto('♨️  Punto: ' + punto.nombres[o.punto], 24, 277, {
+        texto(
+          '🥄  Lleva: ' + pasos.map(i => i.emoji).join(' → '),
+          24, 254, { tam: 13, peso: 800, max: 274 }
+        );
+
+        texto('♨️  Punto: ' + punto.nombres[o.punto], 24, 278, {
           tam: 13, peso: 800, max: 274
         });
 
-        texto('✨  Con: ' + lista(o.coberturas), 24, 301, {
+        texto('✨  Con: ' + lista(o.coberturas), 24, 302, {
           tam: 13, peso: 800, max: 274
         });
 
@@ -1704,6 +1850,14 @@
         texto('Toca el botón para anotar el pedido', ANCHO / 2, 351, {
           tam: 11, peso: 800, color: COL.vino, alin: 'center'
         });
+      } else if (memoria && llego) {
+        texto(
+          memoria === 'total'
+            ? '🧠 Memoriza todo: la nota se tapará'
+            : '🧠 Memoriza el punto y las coberturas',
+          ANCHO / 2, 351,
+          { tam: 11, peso: 800, color: COL.vino, alin: 'center' }
+        );
       }
 
       boton({
@@ -1727,23 +1881,36 @@
         i => i.id === receta.pasos[o.agregados]
       );
 
+      // El ultimo dia los ingredientes tambien estan tapados.
+
+      const oculta = tapado(o) === 'total';
+
       dibujarMesa(o, 'preparar');
 
       if (completo) {
         anuncio = 'Ingredientes listos.';
         indicacion('¡Ingredientes listos!', COL.verde);
       } else if (o.fallo > 0) {
-        anuncio = 'Ese no era. Siguiente ingrediente: ' +
-          siguiente.nombre + '.';
+        anuncio = oculta
+          ? 'Ese no era. Si no recuerdas la receta, toca Ver nota.'
+          : 'Ese no era. Siguiente ingrediente: ' +
+            siguiente.nombre + '.';
 
-        indicacion('¡Ese no era! Mira la nota del pedido', COL.rojo);
+        indicacion(oculta
+          ? '¡Ese no era! Toca la nota para verla'
+          : '¡Ese no era! Mira la nota del pedido', COL.rojo);
       } else {
-        anuncio = 'Preparar. Siguiente ingrediente: ' +
-          siguiente.nombre + '.';
+        anuncio = oculta
+          ? 'Preparar de memoria: ' + receta.nombre +
+            '. Ingrediente ' + (o.agregados + 1) +
+            ' de ' + receta.pasos.length + '.'
+          : 'Preparar. Siguiente ingrediente: ' +
+            siguiente.nombre + '.';
 
         indicacion(pistas
           ? 'Toca: ' + siguiente.emoji + ' ' + siguiente.nombre
-          : 'Agrega los ingredientes en orden');
+          : oculta ? 'Prepara la receta de memoria'
+            : 'Agrega los ingredientes en orden');
       }
 
       const lugares = [
@@ -1767,6 +1934,11 @@
       const o = juego.orden;
       const punto = puntos[recetas[o.receta].tipo];
 
+      // En los dias de memoria la barra no dice cual es el punto
+      // pedido hasta que se detiene la flecha.
+
+      const oculta = !!tapado(o) && !o.detenido;
+
       dibujarMesa(o, 'coccion');
 
       if (o.detenido) {
@@ -1774,6 +1946,11 @@
 
         indicacion(o.textoPunto,
           o.notaPunto >= 80 ? COL.verde : COL.rojo);
+      } else if (oculta) {
+        anuncio = punto.verbo + '. Toca Listo cuando la flecha ' +
+          'esté en el punto que pidió el cliente.';
+
+        indicacion('Detén la flecha en el punto que pidió');
       } else {
         anuncio = punto.verbo + '. Toca Listo cuando la flecha ' +
           'esté en ' + punto.nombres[o.punto] + '.';
@@ -1797,7 +1974,7 @@
       punto.nombres.forEach((nombre, i) => {
         rect(x0 + i * tercio, y0, tercio + 1, 28, punto.colores[i]);
 
-        if (i !== o.punto) {
+        if (!oculta && i !== o.punto) {
           rect(x0 + i * tercio, y0, tercio + 1, 28, '#fff3df99');
         }
       });
@@ -1805,22 +1982,25 @@
       ctx.restore();
 
       punto.nombres.forEach((nombre, i) => {
-        const pedido = i === o.punto;
+        const pedido = !oculta && i === o.punto;
+        const encendida = oculta || pedido;
 
         texto(nombre, x0 + (i + .5) * tercio, y0 + 15, {
           tam: 10, alin: 'center', max: tercio - 8,
-          peso: pedido ? 900 : 700,
-          color: pedido && punto.claro[i] ? '#ffffff'
-            : pedido ? COL.texto : COL.suave
+          peso: pedido ? 900 : oculta ? 800 : 700,
+          color: !encendida ? COL.suave
+            : punto.claro[i] ? '#ffffff' : COL.texto
         });
       });
 
       borde(x0, y0, ancho, 28, 9, COL.linea, 2);
 
-      borde(
-        x0 + o.punto * tercio + 1.5, y0 + 1.5,
-        tercio - 3, 25, 8, COL.texto, 3
-      );
+      if (!oculta) {
+        borde(
+          x0 + o.punto * tercio + 1.5, y0 + 1.5,
+          tercio - 3, 25, 8, COL.texto, 3
+        );
+      }
 
       // Flecha.
 
@@ -1864,8 +2044,10 @@
 
       dibujarMesa(o, 'decorar');
 
-      anuncio = 'Decorar con: ' + lista(o.coberturas) +
-        '. Después toca Entregar.';
+      anuncio = tapado(o)
+        ? 'Decorar con lo que pidió el cliente. Después toca Entregar.'
+        : 'Decorar con: ' + lista(o.coberturas) +
+          '. Después toca Entregar.';
 
       if (!pistas) {
         indicacion('Elige lo que pidió y toca Entregar');
@@ -1905,9 +2087,13 @@
       const o = juego.orden;
       const ultimo = juego.indice + 1 === juego.clientes.length;
 
+      const memoria = dias[juego.dia].memoria;
+
       anuncio = 'Pedido de ' + o.cliente.nombre + ': ' +
         o.estrellas + ' de 5 estrellas. Ganaste ' +
-        o.pago + ' monedas.';
+        (o.pago + o.bono) + ' monedas.' +
+        (o.bono
+          ? ' Incluye ' + o.bono + ' de bono de memoria.' : '');
 
       caja(10, 188, 300, 170, 12, COL.tarjeta);
       borde(10, 188, 300, 170, 12, COL.linea, 2);
@@ -1946,11 +2132,24 @@
 
       const visibles = calma ? 5 : Math.floor((juego.t - .3) / .15);
 
-      estrellas(ANCHO / 2, 316, o.estrellas, 20, visibles);
+      estrellas(ANCHO / 2, memoria ? 312 : 316, o.estrellas, 20, visibles);
 
-      texto('+' + o.pago + ' 🪙', ANCHO / 2, 342, {
-        tam: 14, peso: 900, color: COL.verde, alin: 'center'
-      });
+      texto('+' + (o.pago + o.bono) + ' 🪙', ANCHO / 2,
+        memoria ? 333 : 342,
+        { tam: 14, peso: 900, color: COL.verde, alin: 'center' });
+
+      if (memoria) {
+        texto(
+          o.bono ? '🧠 Incluye +' + o.bono + ' por hacerlo de memoria'
+            : o.vistazos ? 'Sin bono de memoria: miraste la nota'
+              : 'Sin bono de memoria: hacen falta 4 estrellas',
+          ANCHO / 2, 349,
+          {
+            tam: 10, peso: 800, alin: 'center', max: 280,
+            color: o.bono ? COL.verde : COL.suave
+          }
+        );
+      }
 
       boton({
         x: 20, y: 368, w: 280, h: 56,
@@ -1966,9 +2165,12 @@
       const promedio = juego.estrellasDia / atendidos;
       const ultimo = juego.dia + 1 === dias.length;
 
+      const manana = ultimo ? ''
+        : 'Mañana: ' + dias[juego.dia + 1].novedad;
+
       anuncio = 'Día ' + (juego.dia + 1) + ' terminado. ' +
         atendidos + ' clientes atendidos. Promedio de ' +
-        promedio.toFixed(1) + ' estrellas.';
+        promedio.toFixed(1) + ' estrellas. ' + manana;
 
       caja(10, 190, 300, 166, 12, COL.tarjeta);
       borde(10, 190, 300, 166, 12, COL.linea, 2);
@@ -1994,11 +2196,12 @@
       });
 
       texto(
-        ultimo
-          ? '¡Completaste la temporada!'
-          : 'Mañana llegan más clientes y con más prisa.',
+        ultimo ? '¡Completaste la temporada!' : manana,
         ANCHO / 2, 344,
-        { tam: 10, color: COL.suave, alin: 'center', max: 280 }
+        {
+          tam: 11, peso: 800, alin: 'center', max: 284,
+          color: ultimo ? COL.suave : COL.vino
+        }
       );
 
       boton({
@@ -2039,8 +2242,10 @@
       estrellas(ANCHO / 2, 252, Math.round(promedio), 20, 5);
 
       const filas = [
-        ['Pedidos servidos', String(juego.pedidos)],
-        ['Pedidos perfectos', String(juego.perfectos)],
+        ['Pedidos perfectos',
+          juego.perfectos + ' de ' + juego.pedidos],
+        ['Hechos de memoria',
+          juego.memoria + ' de ' + juego.memoriaPosible],
         ['Promedio', promedio.toFixed(1) + ' ★'],
         ['Monedas ganadas', juego.monedas + ' 🪙']
       ];
@@ -2138,6 +2343,7 @@
 
     botones = [];
     anuncio = '';
+    notaTocable = false;
 
     rect(0, 0, ANCHO, ALTO, COL.crema);
 
@@ -2146,6 +2352,18 @@
     dibujarPasos();
 
     pantallas[juego.pantalla]();
+
+    // La nota va al final de la lista para que los demas
+    // botones no cambien de lugar para quien usa teclado.
+
+    if (notaTocable) {
+      botones.push({
+        x: 168, y: 188, w: 142, h: 104,
+        etiqueta: 'Ver nota',
+        accion: verNota,
+        apagado: juego.orden.vistazo > 0
+      });
+    }
 
     dibujarFoco();
     sincronizar();
